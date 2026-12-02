@@ -1,0 +1,11 @@
+{
+  "source": "langfuse",
+  "label": "production",
+  "files": {
+    "SKILL.md": {
+      "prompt": "skills/growth-plan-smb/SKILL",
+      "version": 14,
+      "sha256": "0b928a52c52c6127fb1df0b77ae67f8b329f0686a7a89b7ac5022a6d1e948dca"
+    }
+  }
+}

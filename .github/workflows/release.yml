@@ -1,0 +1,23 @@
+# Tags each new plugin version and attaches the OpenAI package (uploaded to the OpenAI portal by hand).
+name: release
+on:
+  push:
+    branches: [main]
+    paths: ['plugins/**', 'openai/**']
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Release the version if it has no tag yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(jq -r .version plugins/realytics/.claude-plugin/plugin.json)
+          if gh release view "v$v" >/dev/null 2>&1; then echo "v$v already released"; exit 0; fi
+          zip=$(uv run scripts/build_openai.py)
+          notes=$(awk -v h="## $v " 'index($0,h)==1{f=1;next} /^## /{f=0} f' CHANGELOG.md)
+          gh release create "v$v" "$zip" --target "$GITHUB_SHA" --title "v$v" --notes "${notes:-Plugin v$v}"

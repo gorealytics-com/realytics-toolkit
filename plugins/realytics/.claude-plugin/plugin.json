@@ -1,0 +1,20 @@
+{
+  "name": "realytics",
+  "version": "0.2.0",
+  "description": "Local-business intelligence for AI agents: reviews and what guests praise or complain about, nearby competitors, menus and delivery prices, visit times and market trends for restaurants, retail and services. Connects the Realytics MCP server (mcp.realytics.com, sign-in with a Realytics account) and adds SMB workflows.",
+  "author": {
+    "name": "Realytics",
+    "url": "https://www.realytics.com"
+  },
+  "homepage": "https://www.realytics.com",
+  "repository": "https://github.com/gorealytics-com/realytics-toolkit",
+  "keywords": [
+    "local business",
+    "reviews",
+    "competitors",
+    "restaurants",
+    "smb",
+    "market data"
+  ],
+  "privacyPolicyUrl": "https://www.realytics.com/privacy"
+}

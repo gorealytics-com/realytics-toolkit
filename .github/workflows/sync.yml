@@ -1,0 +1,73 @@
+# Pulls the SMB skills from Langfuse (in-cluster, hence the self-hosted runner) into a PR against main.
+# Never triggered by pull_request: the self-hosted runner must not run code from forks.
+# Each new Langfuse state gets a fresh branch from main and supersedes older sync PRs; when Langfuse is back to
+# what main ships, open sync PRs are closed. A PR opened with GITHUB_TOKEN does not start `check`: check.py runs here.
+name: sync
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: self-hosted
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - id: sync
+        name: Sync skills from Langfuse
+        env:
+          LANGFUSE_BASE_URL: ${{ secrets.LANGFUSE_BASE_URL }}
+          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+          LANGFUSE_CA_PEM: ${{ secrets.LANGFUSE_CA_PEM }}
+        run: |
+          if [ -n "$LANGFUSE_CA_PEM" ]; then
+            printf '%s\n' "$LANGFUSE_CA_PEM" > "$RUNNER_TEMP/langfuse-ca.pem"
+            export LANGFUSE_CA_FILE="$RUNNER_TEMP/langfuse-ca.pem"
+          fi
+          result=$(uv run scripts/sync_skills.py)
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          gh pr list --state open --json number,headRefName \
+            --jq '.[] | select(.headRefName | startswith("sync/skills-")) | "\(.number) \(.headRefName)"' > "$RUNNER_TEMP/open"
+      - name: Close sync PRs when Langfuse matches main again
+        if: steps.sync.outputs.result == ''
+        run: |
+          while read -r n head; do
+            gh pr close "$n" --delete-branch --comment "Langfuse matches main again, nothing to release."
+          done < "$RUNNER_TEMP/open"
+      - name: Check, commit, open the PR, close superseded ones
+        if: steps.sync.outputs.result != ''
+        env:
+          RESULT: ${{ steps.sync.outputs.result }}
+        run: |
+          uv run scripts/check.py --base origin/main
+          while read -r n head; do
+            git fetch -q origin "$head"
+            if git diff --quiet "origin/$head" -- plugins; then echo "#$n already proposes this state"; exit 0; fi
+          done < "$RUNNER_TEMP/open"
+          read -r kind version <<<"$RESULT"
+          type=$([ "$kind" = patch ] && echo fix || echo feat)
+          branch="sync/skills-$GITHUB_RUN_ID"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "$branch"
+          git add plugins CHANGELOG.md
+          git commit -m "$type(skills): sync from Langfuse, v$version ($kind)"
+          git push origin "$branch"
+          url=$(gh pr create --head "$branch" --base main --assignee Ninefiveblade \
+            --title "$type(skills): sync from Langfuse, v$version ($kind)" \
+            --body "Skills changed in Langfuse (label \`production\`), see CHANGELOG.md. Merging releases v$version.")
+          while read -r n head; do
+            gh pr close "$n" --delete-branch --comment "Superseded by $url"
+          done < "$RUNNER_TEMP/open"

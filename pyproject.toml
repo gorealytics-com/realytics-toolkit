@@ -1,0 +1,10 @@
+[project]
+name = "realytics-toolkit"
+version = "0"
+requires-python = ">=3.11"
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]

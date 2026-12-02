@@ -1,0 +1,15 @@
+{
+  "name": "realytics",
+  "description": "Realytics for AI agents: local-business data (reviews, competitors, menus and prices, visit times, market trends) through the Realytics MCP server",
+  "owner": {
+    "name": "Realytics",
+    "url": "https://www.realytics.com"
+  },
+  "plugins": [
+    {
+      "name": "realytics",
+      "source": "./plugins/realytics",
+      "description": "Connects the Realytics MCP server (mcp.realytics.com) and adds SMB workflows such as a growth plan for a restaurant or café"
+    }
+  ]
+}

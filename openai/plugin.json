@@ -1,0 +1,26 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "realytics",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "displayName": "Realytics",
+        "shortDescription": "Local business data & reviews",
+        "longDescription": "Realytics answers questions about local businesses — restaurants, cafés, retail and service venues — from real data: what guests praise or complain about in reviews, nearby competitors, menus and delivery prices, busy hours, and chain and category trends in a city or area. Sign in with your Realytics account to connect.",
+        "developerName": "Realytics",
+        "category": "Business",
+        "capabilities": [],
+        "websiteURL": "https://www.realytics.com",
+        "supportURL": "https://www.realytics.com",
+        "privacyPolicyURL": "https://www.realytics.com/privacy",
+        "termsOfServiceURL": "https://www.realytics.com/terms",
+        "defaultPrompt": [
+          "What do guests complain about at my café compared with nearby competitors?",
+          "Build a growth plan for my restaurant",
+          "Which dishes are priced above the local average on delivery?"
+        ],
+        "logo": "./assets/icon.png"
+      }
+    }
+  }
+}
