@@ -19,6 +19,17 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      # Not every self-hosted runner has the GitHub CLI (githubrunner-002 does not).
+      - name: Ensure GitHub CLI is installed
+        run: |
+          if ! type gh >/dev/null 2>&1; then
+            VERSION=$(curl -fsSL https://api.github.com/repos/cli/cli/releases/latest \
+              | grep '"tag_name"' | cut -d'"' -f4 | tr -d 'v')
+            curl -fsSL "https://github.com/cli/cli/releases/download/v${VERSION}/gh_${VERSION}_linux_amd64.tar.gz" \
+              | tar xz -C /tmp "gh_${VERSION}_linux_amd64/bin/gh"
+            mv "/tmp/gh_${VERSION}_linux_amd64/bin/gh" /tmp/gh
+            echo /tmp >> "$GITHUB_PATH"
+          fi
       - uses: actions/checkout@v4
         with:
           ref: main
