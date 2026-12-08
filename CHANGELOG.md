@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.0 — 2026-12-08
+
+- added `realytics-data`: the workflow, SQL rules and one guide per table, with references, as files in the plugin
+- added `smb-advisor`: advising the owner of one venue, with references (data pull, data honesty, metrics, owner texts, growth plan)
+- removed `realytics`: its sign-in, access and usage-limit rules are in `realytics-data`
+- skills are synced from mcp.realytics.com (MCP Skills) into the plugin, so they load as plugin skills in every Claude surface
+- plugin.json: documentation, support, terms and license fields for the directory listing
+
 ## 1.0.0 — 2026-12-08
 
 - removed `growth-plan-smb`: business skills now come from the Realytics MCP server (`smb-advisor` and the skills it names), so every client gets the same text with or without the plugin

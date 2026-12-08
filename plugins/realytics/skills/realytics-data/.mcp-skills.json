@@ -1,0 +1,13 @@
+{
+  "source": "http://127.0.0.1:8765/mcp",
+  "files": {
+    "SKILL.md": "2c5c2194f3e9a5b4bf4cfc99be963f1b313effa45c1220ac42de973c1003bf06",
+    "references/aspects.md": "36579786aba82d552c1ccfaf7579834f096d927a3edaf0e0da5e9ed9aac085ca",
+    "references/brands.md": "a25140628b92d9a5421278fec6961f58dc7c25a84dd42897587618d02823661d",
+    "references/competitors.md": "32cc5814f87cdd3870433fee25f110252e5ee1c453c84ef460a3f4b065e4ae23",
+    "references/organization_items.md": "b88ca1a0b8981a74a91ff8bab72a9585bca50ea5a04f6a5dc44ecabfae3a18f9",
+    "references/organization_trends.md": "157f713563503ff40b7950265a2f2c9f0103790189d89fe3fdc40f3f754fe880",
+    "references/organizations.md": "47eaf8b9020ea8260d2b89717b3e4238accf801f591cd76ca36e2f26a23cb21c",
+    "references/ux_aspect_trends.md": "b18446135bb3080c6e8056a7ca9a01e7a01a89958dc9bbc0a314b10463482b92"
+  }
+}

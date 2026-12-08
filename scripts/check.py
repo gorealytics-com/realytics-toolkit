@@ -1,5 +1,6 @@
 # /// script
 # requires-python = ">=3.11"
+# dependencies = ["pyyaml"]
 # ///
 """Checks the plugin before it reaches a marketplace. Exit 1 with every problem listed.
 
@@ -7,11 +8,14 @@
 """
 
 import argparse
+import hashlib
 import json
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+import yaml
 
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "plugins" / "realytics"
@@ -61,15 +65,29 @@ def check_skills() -> None:
             continue
         text = md.read_text()
         fm = re.match(r"^---\n(.*?)\n---\n", text, re.S)
-        meta = dict(re.findall(r"^(\w[\w-]*):\s*(.*?)\s*$", fm.group(1), re.M)) if fm else {}
+        try:
+            meta = yaml.safe_load(fm.group(1)) if fm else {}
+        except yaml.YAMLError as e:
+            err(f"{skill.name}: frontmatter is not valid YAML: {e}")
+            continue
+        meta = meta if isinstance(meta, dict) else {}
         if meta.get("name") != skill.name or not NAME.match(skill.name) or len(skill.name) > 64:
             err(f"{skill.name}: frontmatter name must equal the folder name (kebab-case, ≤64)")
-        desc = meta.get("description", "")
-        if desc[:1] in {">", "|"} or not 0 < len(desc) <= 1024:
-            err(f"{skill.name}: description must be one line of 1–1024 characters")
+        desc = str(meta.get("description") or "")
+        if not 0 < len(desc) <= 1024:
+            err(f"{skill.name}: description must have 1–1024 characters")
         files = {f.relative_to(skill).as_posix(): f for f in skill.rglob("*") if f.is_file()}
         for f in files.values():
             scan(f)
+        prov = skill / ".mcp-skills.json"
+        if prov.exists():
+            listed = json.loads(prov.read_text())["files"]
+            for rel in files.keys() - listed.keys() - {".mcp-skills.json"}:
+                err(f"{skill.name}/{rel}: not from the server — a generated skill takes files only from there")
+            for rel, digest in listed.items():
+                f = skill / rel
+                if not f.exists() or hashlib.sha256(f.read_bytes()).hexdigest() != digest:
+                    err(f"{f.relative_to(ROOT)}: differs from the server copy — edit the skill in Langfuse")
 
 
 def check_bump(base: str) -> None:

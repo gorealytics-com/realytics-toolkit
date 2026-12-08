@@ -1,13 +1,18 @@
 {
   "name": "realytics",
-  "version": "1.0.0",
-  "description": "Local-business intelligence for AI agents: reviews and what guests praise or complain about, nearby competitors, menus and delivery prices, visit times and market trends for restaurants, retail and services. Connects the Realytics MCP server (mcp.realytics.com, sign-in with a Realytics account) and its business skills for small-business owners.",
+  "version": "2.0.0",
+  "description": "Local-business intelligence for AI agents: reviews and what guests praise or complain about, nearby competitors, menus and delivery prices, visit times and market trends for restaurants, retail and services. Connects the Realytics MCP server (mcp.realytics.com, sign-in with a Realytics account) and ships two skills: realytics-data (how to query the data) and smb-advisor (advising the owner of one venue).",
   "author": {
     "name": "Realytics",
     "url": "https://www.realytics.com"
   },
   "homepage": "https://www.realytics.com",
   "repository": "https://github.com/gorealytics-com/realytics-toolkit",
+  "documentationUrl": "https://github.com/gorealytics-com/realytics-toolkit#readme",
+  "supportUrl": "mailto:support@realytics.com",
+  "privacyPolicyUrl": "https://www.realytics.com/privacy",
+  "termsOfServiceUrl": "https://www.realytics.com/terms",
+  "license": "LicenseRef-Proprietary",
   "keywords": [
     "local business",
     "reviews",
@@ -15,6 +20,5 @@
     "restaurants",
     "smb",
     "market data"
-  ],
-  "privacyPolicyUrl": "https://www.realytics.com/privacy"
+  ]
 }

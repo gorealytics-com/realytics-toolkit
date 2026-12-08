@@ -1,0 +1,3 @@
+# Skill ids served by mcp.realytics.com (Langfuse project Realytics MCP, folders skills/<id>/) shipped in the plugin.
+realytics-data
+smb-advisor
