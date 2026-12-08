@@ -12,8 +12,11 @@ from the `realytics` MCP server; answer from it, not from general knowledge, and
 
 - No Realytics tools available → the `realytics` server is not connected or the user has not signed in. Ask them to
   connect it and sign in with their Realytics account, then retry.
-- A tool call fails with `insufficient_scope` or an access error → the account has no active Realytics access.
-  Say so in one line and point to https://www.realytics.com; do not retry.
+- A tool call fails with `insufficient_scope` or an access error → the account has no access to the data. Say so
+  in one line, give the link from the error message, and do not retry.
+- A tool call fails with `usage_limit_reached` → the account has used its data allowance for the current period.
+  Say so in one line with the renewal date and the link from the message, and stop calling data tools; reference
+  tools (guides, place lookup, cost estimate) still work.
 
 ## How to work
 
