@@ -1,2 +1,0 @@
-# Langfuse skill ids (project atlas-ai-sdk, prompts skills/<id>/…) shipped in the plugin.
-growth-plan-smb

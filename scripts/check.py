@@ -7,7 +7,6 @@
 """
 
 import argparse
-import hashlib
 import json
 import re
 import subprocess
@@ -71,15 +70,6 @@ def check_skills() -> None:
         files = {f.relative_to(skill).as_posix(): f for f in skill.rglob("*") if f.is_file()}
         for f in files.values():
             scan(f)
-        prov = skill / ".langfuse.json"
-        if prov.exists():
-            listed = json.loads(prov.read_text())["files"]
-            for rel in files.keys() - listed.keys() - {".langfuse.json"}:
-                err(f"{skill.name}/{rel}: not from Langfuse — a generated skill takes files only from there")
-            for rel, v in listed.items():
-                f = skill / rel
-                if not f.exists() or hashlib.sha256(f.read_bytes()).hexdigest() != v["sha256"]:
-                    err(f"{f.relative_to(ROOT)}: differs from Langfuse {v['prompt']} v{v['version']} — edit it there")
 
 
 def check_bump(base: str) -> None:

@@ -1,7 +1,7 @@
 # Realytics toolkit
 
 Realytics for AI agents. The `realytics` plugin connects the Realytics MCP server (`https://mcp.realytics.com/mcp`)
-and adds skills for small and medium businesses. With it an agent answers questions about local businesses —
+and a skill for when to use it; the server also serves business skills for small businesses. With it an agent answers questions about local businesses —
 restaurants, cafés, retail and service venues — from real data: what guests praise or complain about in reviews,
 nearby competitors, menus and delivery prices, busy hours, chain and category trends in a city or area.
 
@@ -25,8 +25,8 @@ Any MCP client without plugins: add a remote (streamable HTTP) server with the U
 | Part | Where | Updates |
 |---|---|---|
 | MCP server: tools, table guides (MCP prompts and resources), workflow instructions | `mcp.realytics.com` | on every server release, for every client at once |
+| Business skills for a small-business owner: `smb-advisor` and the skills it names | `mcp.realytics.com`: `get_guide`, MCP Skills and prompts | when the text changes on the server, for every client at once |
 | `realytics` skill: when to use the data and what to do on a sign-in or access error | `plugins/realytics/skills/realytics` | with a plugin version |
-| SMB skills, e.g. `growth-plan-smb` | `plugins/realytics/skills/<id>`, generated | with a plugin version |
 
 ## Versions
 
@@ -39,10 +39,8 @@ copy only when it changes. Semver:
 
 ## For maintainers
 
-- SMB skill texts live in Langfuse (project `atlas-ai-sdk`, prompts `skills/<id>/SKILL` and `skills/<id>/<path>`,
-  label `production`), shared with Atlas chat. `skills.txt` lists which of them ship here.
-  `scripts/sync_skills.py` (workflow `sync`) pulls them, bumps the version by the rules above, writes `CHANGELOG.md`
-  and opens a PR. Edit the text in Langfuse, not here: `scripts/check.py` rejects a generated file that differs.
+- Business skill texts live on the server's side, in Langfuse (project Realytics MCP, folder
+  `business-skills/<id>/SKILL`). The plugin carries no copy: one source reaches every client, with or without the plugin.
 - Hand changes (the `realytics` skill, manifests) bump the version in the same PR; `check` fails otherwise.
 - `scripts/build_openai.py` builds the OpenAI (ChatGPT/Codex) package from the same plugin plus `openai/`; the
   `release` workflow attaches it to each GitHub release.

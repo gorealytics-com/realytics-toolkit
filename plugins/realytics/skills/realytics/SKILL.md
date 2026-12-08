@@ -23,3 +23,5 @@ from the `realytics` MCP server; answer from it, not from general knowledge, and
 - The server's own instructions define the workflow (geography first, the reliable month range, query cost) and its
   prompts and resources hold a guide per table. Follow them; do not guess table or column names.
 - Name places, venues and periods exactly as the data returns them, and give the numbers behind each conclusion.
+- The user owns or runs one location (a café, restaurant, shop, gym or salon), or sells to such places, and asks what
+  to do: load the server's business skill `smb-advisor` (`get_guide` with that name) and follow it.
