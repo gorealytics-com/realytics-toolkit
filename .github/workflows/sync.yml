@@ -1,0 +1,68 @@
+# Pulls the skills from mcp.realytics.com (MCP Skills, the files every client gets) into a PR against main.
+# A GitHub-hosted runner: the repository is public, and the server is public too, so no runner in our network.
+# Never triggered by pull_request: the client secret must not reach code from forks.
+# Each new server state gets a fresh branch from main and supersedes older sync PRs; when the server is back to
+# what main ships, open sync PRs are closed. A PR opened with GITHUB_TOKEN does not start `check`: check.py runs here.
+name: sync
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: sync
+  cancel-in-progress: false
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - id: sync
+        name: Sync skills from mcp.realytics.com
+        env:
+          MCP_CLIENT_ID: ${{ secrets.MCP_CLIENT_ID }}
+          MCP_CLIENT_SECRET: ${{ secrets.MCP_CLIENT_SECRET }}
+        run: |
+          result=$(uv run scripts/sync_skills.py)
+          echo "result=$result" >> "$GITHUB_OUTPUT"
+          gh pr list --state open --json number,headRefName \
+            --jq '.[] | select(.headRefName | startswith("sync/skills-")) | "\(.number) \(.headRefName)"' > "$RUNNER_TEMP/open"
+      - name: Close sync PRs when the server matches main again
+        if: steps.sync.outputs.result == ''
+        run: |
+          while read -r n head; do
+            gh pr close "$n" --delete-branch --comment "The server matches main again, nothing to release."
+          done < "$RUNNER_TEMP/open"
+      - name: Check, commit, open the PR, close superseded ones
+        if: steps.sync.outputs.result != ''
+        env:
+          RESULT: ${{ steps.sync.outputs.result }}
+        run: |
+          uv run scripts/check.py --base origin/main
+          while read -r n head; do
+            git fetch -q origin "$head"
+            if git diff --quiet "origin/$head" -- plugins; then echo "#$n already proposes this state"; exit 0; fi
+          done < "$RUNNER_TEMP/open"
+          read -r kind version <<<"$RESULT"
+          type=$([ "$kind" = patch ] && echo fix || echo feat)
+          branch="sync/skills-$GITHUB_RUN_ID"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git checkout -b "$branch"
+          git add plugins CHANGELOG.md
+          git commit -m "$type(skills): sync from mcp.realytics.com, v$version ($kind)"
+          git push origin "$branch"
+          url=$(gh pr create --head "$branch" --base main --assignee Ninefiveblade \
+            --title "$type(skills): sync from mcp.realytics.com, v$version ($kind)" \
+            --body "Skills changed on the server (Langfuse project Realytics MCP, label \`production\`), see CHANGELOG.md. Merging releases v$version.")
+          while read -r n head; do
+            gh pr close "$n" --delete-branch --comment "Superseded by $url"
+          done < "$RUNNER_TEMP/open"

@@ -1,7 +1,7 @@
 # Realytics toolkit
 
 Realytics for AI agents. The `realytics` plugin connects the Realytics MCP server (`https://mcp.realytics.com/mcp`)
-and a skill for when to use it; the server also serves business skills for small businesses. With it an agent answers questions about local businesses —
+and two skills: `realytics-data` (how to query the data) and `smb-advisor` (advising the owner of one venue). With it an agent answers questions about local businesses —
 restaurants, cafés, retail and service venues — from real data: what guests praise or complain about in reviews,
 nearby competitors, menus and delivery prices, busy hours, chain and category trends in a city or area.
 
@@ -24,9 +24,9 @@ Any MCP client without plugins: add a remote (streamable HTTP) server with the U
 
 | Part | Where | Updates |
 |---|---|---|
-| MCP server: tools, table guides (MCP prompts and resources), workflow instructions | `mcp.realytics.com` | on every server release, for every client at once |
-| Business skills for a small-business owner: `smb-advisor` and the skills it names | `mcp.realytics.com`: `get_guide`, MCP Skills and prompts | when the text changes on the server, for every client at once |
-| `realytics` skill: when to use the data and what to do on a sign-in or access error | `plugins/realytics/skills/realytics` | with a plugin version |
+| MCP server: tools and workflow instructions | `mcp.realytics.com` | on every server release, for every client at once |
+| Skills `realytics-data` and `smb-advisor`, each a `SKILL.md` with `references/` | `plugins/realytics/skills/<id>`, generated from the server | with a plugin version (a sync PR) |
+| The same skills for clients without the plugin | `mcp.realytics.com`: MCP Skills, `get_guide`, prompts | when the text changes on the server |
 
 ## Versions
 
@@ -39,8 +39,12 @@ copy only when it changes. Semver:
 
 ## For maintainers
 
-- Business skill texts live on the server's side, in Langfuse (project Realytics MCP, folder
-  `business-skills/<id>/SKILL`). The plugin carries no copy: one source reaches every client, with or without the plugin.
+- Skill texts live in Langfuse (project Realytics MCP, prompts `skills/<id>/SKILL` and `skills/<id>/references/<file>`,
+  label `production`); the server serves them as MCP Skills. `skills.txt` lists which ship here. `scripts/sync_skills.py`
+  (workflow `sync`, hourly) reads them from mcp.realytics.com with the Keycloak client in the `MCP_CLIENT_ID` /
+  `MCP_CLIENT_SECRET` secrets, checks every file against the server's sha256, bumps the version by the rules above,
+  writes `CHANGELOG.md` and opens a PR. Edit the text in Langfuse, not here: `scripts/check.py` rejects a generated
+  file that differs.
 - Hand changes (the `realytics` skill, manifests) bump the version in the same PR; `check` fails otherwise.
 - `scripts/build_openai.py` builds the OpenAI (ChatGPT/Codex) package from the same plugin plus `openai/`; the
   `release` workflow attaches it to each GitHub release.

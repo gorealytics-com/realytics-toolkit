@@ -5,7 +5,7 @@
 """Build the OpenAI (ChatGPT/Codex) plugin zip from the Claude plugin: dist/realytics-openai-<version>.zip.
 
 Name, version, description, author, links and keywords come from plugins/realytics/.claude-plugin/plugin.json;
-openai/ holds only what OpenAI needs on top.
+openai/ holds only what OpenAI needs on top. Skills are copied without their provenance file.
 """
 
 import copy
@@ -49,7 +49,7 @@ def main() -> None:
 
     out = DIST / "realytics-openai"
     shutil.rmtree(out, ignore_errors=True)
-    shutil.copytree(PLUGIN / "skills", out / "skills")
+    shutil.copytree(PLUGIN / "skills", out / "skills", ignore=shutil.ignore_patterns(".mcp-skills.json"))
     (out / "assets").mkdir()
     shutil.copy(PLUGIN / ".claude-plugin" / "icon.png", out / "assets" / "icon.png")
     (out / "plugin.json").write_text(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
