@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.1 — 2026-12-08
+
+- provenance of both skills points to mcp.realytics.com: the sync run on 2026-12-08 found the server's files identical to these
+
 ## 2.0.0 — 2026-12-08
 
 - added `realytics-data`: the workflow, SQL rules and one guide per table, with references, as files in the plugin

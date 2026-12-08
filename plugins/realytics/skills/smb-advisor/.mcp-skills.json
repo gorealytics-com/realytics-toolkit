@@ -1,5 +1,5 @@
 {
-  "source": "http://127.0.0.1:8765/mcp",
+  "source": "https://mcp.realytics.com/mcp",
   "files": {
     "SKILL.md": "bbd0eb2fa67418c2aeb0b14b4a49461193208c022df736bd781ac731b7092378",
     "references/data-honesty.md": "a01064aa4ab234e4c6d1cce691505422837720db5dcb12e7623cec53a8d76808",
