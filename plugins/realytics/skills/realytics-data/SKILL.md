@@ -73,7 +73,8 @@ Reviews themselves (ratings, review ids) are not exposed: `aspects` is the revie
 - **Duplicates.** `FINAL` is a no-op on these views: it neither fails nor deduplicates. `organizations` and
   `organization_items` have no duplicates; `aspects`, `brands`, `organization_trends` and `ux_aspect_trends` may
   repeat a row of the same sort key until background merges. When exact counts matter, `GROUP BY` the key
-  (`aspects`: `id, aspect_id`) with `any()` / `anyLast()`.
+  (`aspects`: `id, aspect_id`) with `any()` / `anyLast()` under new names (see alias shadowing). A lookup by name needs
+  no `GROUP BY`.
 - **Dates.** `aspects.date` is `Date`: no time-of-day functions on it.
 
 ## Missing values

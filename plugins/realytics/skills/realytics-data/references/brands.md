@@ -23,7 +23,18 @@ For `SELECT` sent through **`query_brands`**, use **`positionCaseInsensitive(col
 
 ### Don't use Final
 Query `agents_general.brands` **without** `FINAL` in standard agent or user-facing flows.  
-If you need one logical row per `brand_id` while duplicates may exist until merges, use **`GROUP BY brand_id`** with stable aggregates (`any()`, `anyLast()`, etc.) — do not use `FINAL`: it is a no-op on this view.
+A name lookup needs no `GROUP BY`: select the columns as they are (`SELECT brand_id, brand, umbrella_brand_name … LIMIT 20`); a duplicate row only repeats a brand. When you need exactly one row per `brand_id` (a count), use **`GROUP BY b.brand_id`** with `any()` / `anyLast()` under **new names**, and qualify the columns in `WHERE` — `any(brand) AS brand` shadows the column and fails with `ILLEGAL_AGGREGATION`:
+
+```sql
+SELECT b.brand_id, any(b.brand) AS brand_name, any(b.umbrella_brand_name) AS umbrella_name
+FROM agents_general.brands AS b
+WHERE positionCaseInsensitive(b.brand, 'BrandName') > 0
+   OR positionCaseInsensitive(b.brand_synonyms, 'BrandName') > 0
+GROUP BY b.brand_id
+LIMIT 20
+```
+
+Do not use `FINAL`: it is a no-op on this view.
 
 ### Other Rules
 1. **Identification:** refer to a brand unambiguously by `brand_id`; in user-facing answers you may show `brand` and, if needed, `umbrella_brand_name` and `umbrella_brand_id`.
@@ -46,7 +57,7 @@ LIMIT 1;
 Replace `'BrandName'` with the user’s fragment (with `'` doubled inside the literal). 
 
 5. **Description:** use `description` for longer answers about positioning and brand traits.
-6. **ReplacingMergeTree:** duplicate rows per `brand_id` may exist until background merges. `FINAL` is a no-op on this view: use **`GROUP BY brand_id`** with `any()` / `anyLast()`.
+6. **ReplacingMergeTree:** duplicate rows per `brand_id` may exist until background merges. `FINAL` is a no-op on this view: when one row per brand matters, `GROUP BY b.brand_id` with `any()` / `anyLast()` under new names (see [Don't use Final](#dont-use-final)).
 7. To resolve naming ambiguity, prefer the `brand_id` with the highest number of active organizations (subquery with `GROUP BY` / `ORDER BY count() DESC LIMIT 1`), using the same **`positionCaseInsensitive`** rules when matching names.
 
 ### Synonyms 
