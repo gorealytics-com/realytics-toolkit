@@ -1,7 +1,7 @@
 # Realytics toolkit
 
 Realytics for AI agents. The `realytics` plugin connects the Realytics MCP server (`https://mcp.realytics.com/mcp`)
-and two skills: `realytics-data` (how to query the data) and `smb-advisor` (advising the owner of one venue). With it an agent answers questions about local businesses —
+and the skill `realytics-data` (how to query the data). With it an agent answers questions about local businesses —
 restaurants, cafés, retail and service venues — from real data: what guests praise or complain about in reviews,
 nearby competitors, menus and delivery prices, busy hours, chain and category trends in a city or area.
 
@@ -25,7 +25,7 @@ Any MCP client without plugins: add a remote (streamable HTTP) server with the U
 | Part | Where | Updates |
 |---|---|---|
 | MCP server: tools and workflow instructions | `mcp.realytics.com` | on every server release, for every client at once |
-| Skills `realytics-data` and `smb-advisor`, each a `SKILL.md` with `references/` | `plugins/realytics/skills/<id>`, generated from the server | with a plugin version (a sync PR) |
+| Skill `realytics-data`, a `SKILL.md` with `references/` | `plugins/realytics/skills/<id>`, generated from the server | with a plugin version (a sync PR) |
 | The same skills for clients without the plugin | `mcp.realytics.com`: MCP Skills, `get_guide`, prompts | when the text changes on the server |
 
 ## Versions

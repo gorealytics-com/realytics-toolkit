@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.0 — 2026-12-09
+
+- removed `smb-advisor`: advising venue owners is Atlas knowledge, not a description of the data; the plugin ships only `realytics-data`
+- the hourly skills sync is paused while the skills are worked on the develop server; run it by hand (workflow_dispatch)
+
 ## 2.0.1 — 2026-12-08
 
 - provenance of both skills points to mcp.realytics.com: the sync run on 2026-12-08 found the server's files identical to these
