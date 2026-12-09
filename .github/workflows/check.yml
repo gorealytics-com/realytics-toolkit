@@ -2,7 +2,7 @@ name: check
 on:
   pull_request:
   push:
-    branches: [main]
+    branches: [main, develop]
 permissions:
   contents: read
 jobs:
@@ -15,7 +15,11 @@ jobs:
       - uses: astral-sh/setup-uv@v6
       - run: uvx ruff check scripts && uvx ruff format --check scripts
       - name: Skills, manifests and version bump
-        run: uv run scripts/check.py ${{ github.event_name == 'pull_request' && format('--base origin/{0}', github.base_ref) || '' }}
+        env:
+          BRANCH: ${{ github.base_ref || github.ref_name }}
+        run: |
+          channel=$([ "$BRANCH" = develop ] && echo dev || echo prod)
+          uv run scripts/check.py --channel "$channel" ${{ github.event_name == 'pull_request' && format('--base origin/{0}', github.base_ref) || '' }}
       - name: OpenAI package builds and matches the published schemas
         run: uv run scripts/build_openai.py
       - name: Claude Code plugin validation

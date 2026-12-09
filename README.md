@@ -46,6 +46,10 @@ copy only when it changes. Semver:
   writes `CHANGELOG.md` and opens a PR. Edit the text in Langfuse, not here: `scripts/check.py` rejects a generated
   file that differs.
 - Hand changes (the `realytics` skill, manifests) bump the version in the same PR; `check` fails otherwise.
+- Dev channel, for the team only: branch `develop` connects the dev server (internal network), carries the Langfuse
+  label `develop` and versions `X.Y.Z-dev`. It is synced from the dev server by a workflow in the private
+  mcp-realytics repository and is never merged into `main`; skills reach `main` through the production sync. Install:
+  `/plugin marketplace add gorealytics-com/realytics-toolkit#develop`. `check.py --channel dev` checks that branch.
 - `scripts/build_openai.py` builds the OpenAI (ChatGPT/Codex) package from the same plugin plus `openai/`; the
   `release` workflow attaches it to each GitHub release.
 
