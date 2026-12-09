@@ -5,6 +5,8 @@
 """Checks the plugin before it reaches a marketplace. Exit 1 with every problem listed.
 
 --base <git ref>: also require a higher version in plugin.json when the plugin changed since that ref.
+--channel dev: the develop branch, synced from the dev server; its version ends in -dev and the plugin connects
+the dev server. Production (the default) has neither.
 """
 
 import argparse
@@ -20,7 +22,8 @@ import yaml
 ROOT = Path(__file__).resolve().parent.parent
 PLUGIN = ROOT / "plugins" / "realytics"
 PLUGIN_JSON = PLUGIN / ".claude-plugin" / "plugin.json"
-SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)(-dev)?$")
+SERVER = {"prod": "https://mcp.realytics.com/mcp", "dev": "https://mcp.dev.rint.rea/mcp"}
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 # OpenAI: provider-neutral skills, no selling or plan promotion inside the plugin.
 FORBIDDEN = re.compile(r"\b(claude|anthropic|subscribe|subscriptions?|pricing plans?|upgrade to|free trial)\b", re.I)
@@ -34,7 +37,7 @@ def err(msg: str) -> None:
 
 def version(text: str) -> tuple[int, ...]:
     m = SEMVER.match(json.loads(text).get("version", ""))
-    return tuple(map(int, m.groups())) if m else ()
+    return tuple(map(int, m.groups()[:3])) if m else ()
 
 
 def scan(f: Path) -> None:
@@ -47,12 +50,17 @@ def scan(f: Path) -> None:
             err(f"{f.relative_to(ROOT)}:{n}: '{m.group(0)}' is not allowed in a marketplace package")
 
 
-def check_manifests() -> None:
+def check_manifests(channel: str) -> None:
     market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
     if "version" in (market["plugins"][0]):
         err("marketplace.json: keep the version only in plugin.json")
-    if not version(PLUGIN_JSON.read_text()):
-        err("plugin.json: version must be MAJOR.MINOR.PATCH")
+    v = json.loads(PLUGIN_JSON.read_text()).get("version", "")
+    if not version(PLUGIN_JSON.read_text()) or v.endswith("-dev") != (channel == "dev"):
+        suffix = "-dev" if channel == "dev" else ""
+        err(f"plugin.json: version must be MAJOR.MINOR.PATCH{suffix} on the {channel} channel")
+    url = json.loads((PLUGIN / ".mcp.json").read_text())["mcpServers"]["realytics"]["url"]
+    if url != SERVER[channel]:
+        err(f".mcp.json: the {channel} channel connects {SERVER[channel]}, not {url}")
     for f in (PLUGIN_JSON, *sorted((ROOT / "openai").glob("*.json"))):
         scan(f)
 
@@ -106,8 +114,9 @@ def check_bump(base: str) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--base")
+    ap.add_argument("--channel", choices=sorted(SERVER), default="prod")
     args = ap.parse_args()
-    check_manifests()
+    check_manifests(args.channel)
     check_skills()
     if args.base:
         check_bump(args.base)

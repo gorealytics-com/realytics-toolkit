@@ -9,8 +9,8 @@ same files every client gets. The copies here are build output: `.mcp-skills.jso
 server and the sha256 of every file, and check.py rejects hand edits.
 
 Auth: a Keycloak client-credentials token when MCP_CLIENT_ID and MCP_CLIENT_SECRET are set, none otherwise (a
-local server with auth off). Bump: a skill removed → major, added → minor, text changed → patch. Prints the bump
-(or nothing) for CI.
+local server with auth off). Bump: a skill removed → major, added → minor, text changed → patch; a -dev version
+(the develop branch, synced from the dev server) stays -dev. Prints the bump (or nothing) for CI.
 """
 
 import argparse
@@ -128,13 +128,14 @@ def bump_kind(before: dict, after: dict) -> str | None:
 
 def bump(kind: str) -> str:
     meta = json.loads(PLUGIN_JSON.read_text())
-    major, minor, patch = map(int, meta["version"].split("."))
+    number, dev, _ = meta["version"].partition("-dev")
+    major, minor, patch = map(int, number.split("."))
     major, minor, patch = {
         "major": (major + 1, 0, 0),
         "minor": (major, minor + 1, 0),
         "patch": (major, minor, patch + 1),
     }[kind]
-    meta["version"] = f"{major}.{minor}.{patch}"
+    meta["version"] = f"{major}.{minor}.{patch}{'-dev' if dev else ''}"
     PLUGIN_JSON.write_text(json.dumps(meta, indent=2, ensure_ascii=False) + "\n")
     return meta["version"]
 
