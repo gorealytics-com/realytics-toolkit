@@ -1,13 +1,12 @@
 {
-  "source": "https://mcp.realytics.com/mcp",
+  "source": "https://mcp.dev.rint.rea/mcp",
   "files": {
-    "SKILL.md": "2c5c2194f3e9a5b4bf4cfc99be963f1b313effa45c1220ac42de973c1003bf06",
-    "references/aspects.md": "36579786aba82d552c1ccfaf7579834f096d927a3edaf0e0da5e9ed9aac085ca",
-    "references/brands.md": "a25140628b92d9a5421278fec6961f58dc7c25a84dd42897587618d02823661d",
-    "references/competitors.md": "32cc5814f87cdd3870433fee25f110252e5ee1c453c84ef460a3f4b065e4ae23",
+    "SKILL.md": "fd0cf05568a1c3fb140e923099381fc48501c9dfb5b9684b2f088486edf3709d",
+    "references/aspects.md": "724da56617423f3588bac3631ce52d24583b87c5dab7ff7b7d7db5eb50245c63",
+    "references/brands.md": "31c0a321acb9e63809295e71f3132295a00727063b6889456e6576a9ea9c3266",
     "references/organization_items.md": "b88ca1a0b8981a74a91ff8bab72a9585bca50ea5a04f6a5dc44ecabfae3a18f9",
-    "references/organization_trends.md": "157f713563503ff40b7950265a2f2c9f0103790189d89fe3fdc40f3f754fe880",
-    "references/organizations.md": "47eaf8b9020ea8260d2b89717b3e4238accf801f591cd76ca36e2f26a23cb21c",
-    "references/ux_aspect_trends.md": "b18446135bb3080c6e8056a7ca9a01e7a01a89958dc9bbc0a314b10463482b92"
+    "references/organization_trends.md": "04920ebd5adbe439d67b51d42c1ba289d5da8fc561c328df0b78ca60b50c777e",
+    "references/organizations.md": "2a239c4bb2a4019372be4c73f287e19a35333c3febca361bc699e7861fccf2d0",
+    "references/ux_aspect_trends.md": "de0c8e6ba1b8a8d123d867ea902baba0c76aa9eeb85cc209dd360c362bd5cb3f"
   }
 }

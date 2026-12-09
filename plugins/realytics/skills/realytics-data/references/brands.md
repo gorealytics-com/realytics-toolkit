@@ -86,3 +86,15 @@ FROM agents_general.brands
 WHERE positionCaseInsensitive(concatWithSeparator(' ', brand, brand_synonyms), 'coffee') > 0
   AND positionCaseInsensitive(concatWithSeparator(' ', brand, brand_synonyms), 'house') > 0
 LIMIT 50;
+
+## Related tools
+
+## Competitor brands in an area (`search_brand_competitors`)
+Brands whose venues the source brand's reviewers also reviewed in the same area over the last 12 months (review
+cross-visitation), kept only when their dominant level-5 category in the area is compatible with the source brand's in
+`category_cooccurrence`.
+- Inputs: `geography_id` from `resolve_geo` and `brand_id` from `query_brands`, both as strings; `top_n` 1–200,
+  default 50.
+- `cross_visitation` is the share of the source brand's reviewers who also reviewed that brand, 0–100.
+- When the highest cross-visitation in the area is at most 0.01, the result is empty: too few shared reviewers to
+  measure.

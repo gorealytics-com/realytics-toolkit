@@ -109,3 +109,11 @@ Contents: Purpose · Aspects data · Usage rules · Query rules & best practices
   - Ad-hoc sentiment buckets: `sentiment > 0` is positive, `< 0` negative — don't invent other thresholds unless the user sets them.
   - `any(evidence) AS evidence` + bare `evidence` in `WHERE` → ILLEGAL_AGGREGATION; qualify (`a.evidence`) or rename the alias (see Usage rule 9 and the collapse example).
   - Per-review price-band stats: one review yields many aspect rows and this view has no review key; `GROUP BY id` gives one row per opinion (2-3 per review), so the counts are opinions, not reviews.
+
+## Related tools
+
+- `search_aspects` turns a phrase about the guest experience ("long wait", "tasty food", "rude staff"), in any
+  language, into matching `aspect_id` values by embedding search. Use them as `WHERE aspect_id IN (...)` here
+  instead of guessing aspect names. Response: `aspect_ids`, `entity_attributes`, `count`.
+- `get_reliable_data_month_range` gives the first and last reliable month (`YYYY-MM`): keep every `date` window
+  inside it.

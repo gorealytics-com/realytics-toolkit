@@ -5,7 +5,8 @@ description: Query Realytics local-business data through the Realytics MCP tools
   competitors, quarterly market trends. Holds the workflow (place, months, cost),
   the ClickHouse SQL rules of the `query_*` tools and one guide per table. Use before
   the first `query_*` call, whenever a column, filter or join is unclear, to explain
-  how competitors are picked, and when a tool returns an access or usage-limit error.
+  how competitors are picked (organizations and brands guides), and when a tool returns
+  an access or usage-limit error.
 ---
 # Realytics data
 
@@ -33,7 +34,8 @@ periods exactly as the data returns them, and say when the data has no answer.
    `WHERE aspect_id IN (...)`.
 6. **Competitors.** One venue: `search_organization_competitors`; up to 10,000 venues:
    `search_organization_competitors_batch`; brands in an area: `search_brand_competitors` after `resolve_geo` and
-   `query_brands`. How competitors are picked: [references/competitors.md](references/competitors.md).
+   `query_brands`. How competitors are picked: venues in [organizations.md](references/organizations.md),
+   brands in [brands.md](references/brands.md).
 
 ## Tables
 

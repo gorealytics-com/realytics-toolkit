@@ -54,3 +54,9 @@ WHERE country_code = 'US'
   AND tourist_affinity IS NOT NULL
 ORDER BY quarter DESC, geography_id, entity
 LIMIT 100;
+
+## Related tools
+
+- `get_reliable_data_month_range` gives the first and last reliable month (`YYYY-MM`). Keep every quarter compared
+  inside it: a quarter outside the range is incomplete, not a drop.
+- `resolve_geo` gives the `geography_id` for `geography_id = <geography_id>`.

@@ -1,6 +1,6 @@
 {
   "name": "realytics",
-  "version": "3.0.1-dev",
+  "version": "3.0.2-dev",
   "description": "Local-business intelligence for AI agents: reviews and what guests praise or complain about, nearby competitors, menus and delivery prices, visit times and market trends for restaurants, retail and services. Connects the Realytics MCP server (mcp.realytics.com, sign-in with a Realytics account) and ships the skill realytics-data (how to query the data).",
   "author": {
     "name": "Realytics",
