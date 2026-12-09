@@ -4,9 +4,8 @@
 # Each new server state gets a fresh branch from main and supersedes older sync PRs; when the server is back to
 # what main ships, open sync PRs are closed. A PR opened with GITHUB_TOKEN does not start `check`: check.py runs here.
 name: sync
+# Hourly schedule paused 2026-12-09: production serves the flat guides again, the skills live on the develop server.
 on:
-  schedule:
-    - cron: '17 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
