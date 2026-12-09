@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.1-dev — 2026-12-09
+
+- dev channel: connects mcp.dev.rint.rea, skills from the Langfuse label `develop`
+
 ## 3.0.0 — 2026-12-09
 
 - removed `smb-advisor`: advising venue owners is Atlas knowledge, not a description of the data; the plugin ships only `realytics-data`

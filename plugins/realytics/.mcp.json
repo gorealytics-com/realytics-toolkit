@@ -2,7 +2,7 @@
   "mcpServers": {
     "realytics": {
       "type": "http",
-      "url": "https://mcp.realytics.com/mcp"
+      "url": "https://mcp.dev.rint.rea/mcp"
     }
   }
 }
