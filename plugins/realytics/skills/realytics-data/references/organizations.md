@@ -84,12 +84,31 @@ Contents: Purpose · Physical model · Organisations data · Brand data (`agents
   ### Filter by place
   To limit to a place, take `geography_id` and `country_code` of the `resolve_geo` candidate: `country_code = '<country_code>' AND has(geography_ids, <geography_id>)`.
 
+  ### Finding a venue
+
+  Resolve every venue known by name to its `organization_id` with `search_organizations` before any query on this
+  table: the user's own venue, a competitor or neighbour the user names, and any venue you look up yourself (a chain
+  branch, a place mentioned in reviews, a benchmark).
+  - `query`: the venue's name with its street and city, in any language and script.
+  - `country_code`: the ISO 3166-1 alpha-2 code of the venue's country (`US`, `PT`, `FR`). It narrows the search and
+    makes the top hit more accurate. Take it from the conversation (the user's city, an earlier hit's
+    `country_code`); when the user has not said where their venue is, ask before searching: "In which country is your
+    venue?". Omit it only when no one can say.
+  - Hits come best first with `id` (= `organization_id`), `name`, `address`, `brand_name`, `category_name`. Take the
+    hit whose name and address match the user's; two close hits (two branches at nearby addresses) → ask which
+    one. An empty list means no confident match.
+  - `active_only` (default true) leaves closed venues out: pass false when the user asks about a closed venue.
+  - Then read the venue here by `WHERE organization_id = <id>` (the sort key: one granule).
+  - No match: search this table by name AND place (`country_code`, then the city through `has(geography_ids, …)`,
+    the street or a lat/lon box), the name in other spellings. Never by name alone: it scans ~360M rows. A venue no key finds
+    is absent from the data: figures for its area or category describe the area, not the venue.
+
   ### Don't use Final
   Query `agents_general.organizations` **without** `FINAL` in standard agent or user-facing flows.
   Do not use **`__row_created`** in user-facing logic, filters, or `SELECT` lists (treat as internal).
 
   ### Large tables and JOINs
-  `organizations` and `brands` are both very large — never filter one through a full join with the other ("join then filter").
+  `organizations` has ~360M rows and `brands` about 1M — never filter one through a full join with the other ("join then filter").
   1. **Shrink keys first:** `brand_id IN (SELECT brand_id FROM agents_general.brands WHERE … LIMIT …)` — tight `WHERE`, always a `LIMIT` on the inner SELECT. Brand-name and synonym text filters (`positionCaseInsensitive` on `brand` / `brand_synonyms`) belong inside that subquery, never on top of a join.
   2. **Read `organizations` once** with `WHERE brand_id IN (…)` plus all org-side filters (country, category, status, bounds) before aggregation.
   3. **JOIN `brands` only to a small result** — after `GROUP BY` / `LIMIT`, to attach names (see the Brand outlet count example). Never join it to the raw org stream.
@@ -226,24 +245,6 @@ Contents: Purpose · Physical model · Organisations data · Brand data (`agents
   - Never compare raw `delivery_ratings` values across sources — each source uses its own scale.
   - **`mx_emails` / `probed_emails`** exist only for the temporary US export — outside **`country_code = 'US'`** they are always empty; do not treat empty arrays as “verified no email.”
 
-## Finding a venue
-
-Resolve every venue known by name to its `organization_id` with `search_organizations` before any query on this
-table: the user's own venue, a competitor or neighbour the user names, and any venue you look up yourself (a chain
-branch, a place mentioned in reviews, a benchmark).
-- `query`: the venue's name with its street and city, in any language and script.
-- `country_code`: the ISO 3166-1 alpha-2 code of the venue's country (`US`, `PT`, `FR`). It narrows the search and
-  makes the top hit more accurate. Take it from the conversation (the user's city, an earlier hit's
-  `country_code`); when the user has not said where their venue is, ask before searching: "In which country is your
-  venue?". Omit it only when no one can say.
-- Hits come best first with `id` (= `organization_id`), `name`, `address`, `brand_name`, `category_name`. Take the
-  hit whose name and address match the user's; two close hits (two branches at nearby addresses) → ask which
-  one. An empty list means no confident match.
-- `active_only` (default true) leaves closed venues out: pass false when the user asks about a closed venue.
-- Then read the venue here by `WHERE organization_id = <id>` (the sort key: one granule).
-- No match: search this table by name AND place (`country_code`, then the city through `has(geography_ids, …)`,
-  the street or a lat/lon box), the name in other spellings. Never by name alone: it scans ~360M rows.
-
 ## Related tools
 
 - `search_organizations` finds a venue's `organization_id` by name and address (Finding a venue above).
@@ -289,3 +290,6 @@ competition, `radius_multiplier`, the top competitor by reviews, the nearest one
 Anchors without coordinates, a name, a level-5 category or a country are not in the mart and come back as not found.
 The `warning` field holds the batch overview and two CSV links valid for 24 h — the per-anchor summary and every
 competitor row with `radius_m`. Give those links to the user instead of listing hundreds of thousands of rows.
+
+**Benchmark.** A benchmark sets each candidate's `category_level_5` and `organization_avg_check` beside the
+venue's `category_level5` and `avg_check`; a candidate of another format or price level is named as such.

@@ -65,6 +65,7 @@ Search `brand` and `brand_synonyms` columns so a hit in either counts.
 `brand_synonyms` is one `String`, not an array: `arrayExists`, `has` and `arrayJoin` on it fail with a type error.
 
 ### Performance note
+About 1M rows: a query needs no sort-key filter.
 Use **`LIMIT`**, filter on **`brand_id`** when known, and prefer narrow **`IN (SELECT … LIMIT …)`** subqueries.
 
 ### Hints

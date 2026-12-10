@@ -39,8 +39,9 @@ Contents: Purpose · Physical model · Aspects data · Usage rules · Query rule
   6. **Time ranges:** filter on `date` (`Date` — day grain). Time-of-day functions (`toHour`, `toStartOfHour`, …) are invalid on it (ClickHouse code 43); from `date` you can slice only by day and coarser (`toDayOfWeek`, `toStartOfWeek`, `toMonth`). For hour-of-day questions use `organizations.popular_times` instead.
   7. **Text:** on `evidence`, `entity_attribute`, and other string filters, use **`positionCaseInsensitive(column, '...') > 0`**; a single apostrophe inside a literal is written **`''`** (e.g. `positionCaseInsensitive(evidence, 'Dunkin''s') > 0`).
   8. **Sentiment:** positive = sentiment > 0, negative = sentiment < 0; CSAT = positive / (positive + negative) × 100.
-  9. **Duplicates:** a mention may repeat until background merges; `FINAL` is a no-op on this view. For exact counts, take one row per mention with **`LIMIT 1 BY id, aspect_id`** in an inner query that selects the raw columns under their own names, and aggregate outside:
+  9. **Duplicates:** a mention may repeat until background merges, most often in the latest months; `FINAL` is a no-op on this view. Exact counts and quotes read one row per mention from an inner query that selects the raw columns under their own names and ends in **`LIMIT 1 BY id, aspect_id`**. A `SELECT` holds one `LIMIT … BY`: grouping, ordering and a per-venue `LIMIT n BY organization_id` go in the query around it. Counts:
      `SELECT organization_id, countIf(sentiment > 0) AS pos, countIf(sentiment < 0) AS neg FROM (SELECT organization_id, sentiment FROM agents_general.aspects WHERE … LIMIT 1 BY id, aspect_id) GROUP BY organization_id`.
+     Quotes: the example "Quotes on a topic".
      **Aliases:** an output alias equal to a column name (`any(sentiment) AS sentiment`, `toStartOfMonth(date) AS date`) replaces that column in the rest of the query and fails with `ILLEGAL_AGGREGATION`; give every aggregate and expression a name no column has (`pos`, `month`, `evidence_snippet`). Conditions on aggregates go in `HAVING`, not `WHERE`.
   10. Aspects are quite granular, so use at least 20–50 rows for typical analysis.
 
@@ -88,17 +89,21 @@ Contents: Purpose · Physical model · Aspects data · Usage rules · Query rule
   ORDER BY mentions DESC
   LIMIT 20;
 
-  ### Quotes on a topic, one row per mention
-  SELECT date, entity_attribute, evidence, sentiment
-  FROM agents_general.aspects
-  WHERE organization_id = 13296213649888342548
-    AND (
-      positionCaseInsensitive(evidence, 'sold out') > 0
-      OR positionCaseInsensitive(evidence, 'out of stock') > 0
-      OR positionCaseInsensitive(evidence, 'ran out') > 0
-    )
+  ### Quotes on a topic, a few per venue
+  SELECT organization_id, date, entity_attribute, evidence, sentiment
+  FROM (
+    SELECT organization_id, date, entity_attribute, evidence, sentiment
+    FROM agents_general.aspects
+    WHERE organization_id IN (13296213649888342548, 6632959370000171709)
+      AND (
+        positionCaseInsensitive(evidence, 'sold out') > 0
+        OR positionCaseInsensitive(evidence, 'out of stock') > 0
+        OR positionCaseInsensitive(evidence, 'ran out') > 0
+      )
+    LIMIT 1 BY id, aspect_id
+  )
   ORDER BY date DESC
-  LIMIT 1 BY id, aspect_id
+  LIMIT 5 BY organization_id
   LIMIT 30;
 
   ### Common pitfalls
