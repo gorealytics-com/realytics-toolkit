@@ -94,9 +94,10 @@ Contents: Purpose · Physical model · Organisations data · Brand data (`agents
     makes the top hit more accurate. Take it from the conversation (the user's city, an earlier hit's
     `country_code`); when the user has not said where their venue is, ask before searching: "In which country is your
     venue?". Omit it only when no one can say.
-  - Hits come best first with `id` (= `organization_id`), `name`, `address`, `brand_name`, `category_name`. Take the
-    hit whose name and address match the user's; two close hits (two branches at nearby addresses) → ask which
-    one. An empty list means no confident match.
+  - Hits come best first with `organization_id`, `name`, `address`, `country_code`, `category_level5` and
+    `organization_status` (the values of this table), `brand_name`, `is_chain`, `review_count`, coordinates and `score`
+    (match confidence). Take the hit whose name and address match the user's; two close hits (two branches at nearby
+    addresses) → ask which one. An empty list means no confident match; its `warning` says how to search again.
   - `active_only` (default true) leaves closed venues out: pass false when the user asks about a closed venue.
   - Then read the venue here by `WHERE organization_id = <id>` (the sort key: one granule).
   - No match: search this table by name AND place (`country_code`, then the city through `has(geography_ids, …)`,
@@ -281,9 +282,11 @@ that):
 **Ranking.** Top 20 of `inner_third` plus top 20 of `outer_ring` plus every `also_search` row within `R`, deduplicated
 by organization (`also_search` wins), then the top 40 by `organization_reviews_count` (last 12 months), then distance.
 
-**Columns.** Competitor organization and brand ids and names, `category_level_5`, `distance_m` (whole meters),
-`competition` (`direct` / `indirect`), `organization_avg_check` (`NULL` = no data), `organization_reviews_count`,
-`zone`.
+**Columns.** `competitor_organization_id`, `competitor_organization_name`, `competitor_brand_id`,
+`competitor_brand_name`, `category_level_5`, `distance_m` (whole meters), `competition` (`direct` / `indirect`),
+`organization_avg_check` with `organization_avg_check_currency` (`NULL` = no data), `organization_reviews_count`,
+`zone`. `warning` opens with the anchor itself (name, `category_level5`, `avg_check` with currency), says why a list
+is empty and when it was cut to 40 rows.
 
 **Batch.** Up to 10,000 anchors; one summary row per anchor (the first 200 in request order) with counts by zone and
 competition, `radius_multiplier`, the top competitor by reviews, the nearest one and the top competitor brands.

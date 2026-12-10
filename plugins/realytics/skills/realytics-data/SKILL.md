@@ -51,6 +51,8 @@ Margins, costs, staffing and the till are outside the data.
 - **Trade area**: H3 resolution 8, about 0.74 km² — the few blocks around a venue; resolution 7 is the wider
   neighborhood.
 - **An empty result** is "no data", not zero.
+- **A claim about a group** ("most", "all", "only", "rivals grew", "the busiest") is a count made in SQL
+  (`countIf(...)` beside `count()`), written as "X of N" with the exceptions named; never a reading of rows by eye.
 
 ## Tables
 
@@ -80,6 +82,14 @@ condition that takes them. `country_code` stays in the condition: it limits the 
   statement or table (`SHOW`, `system.*`, `agents_general.reviews`) is rejected.
 - **Text.** `positionCaseInsensitive(column, 'text') > 0`; an apostrophe inside a literal is doubled
   (`'Dunkin''s'`).
+- **Ids** (`organization_id`, `brand_id`, `geography_id`) are `UInt64`. Tools return them as strings; SQL takes
+  them unquoted: `organization_id IN (123, 456)`, `has(geography_ids, 9385362973932892560)` (a quoted id there
+  fails with `NO_COMMON_TYPE`). Every branch of `if` / `multiIf` returns one type.
+- **Names.** Columns exactly as the table's guide or `DESCRIBE` gives them (`latitude`, not `lat`; brand names are
+  in `agents_general.brands`); a table alias (`o.organization_id`) only after `FROM … AS o`.
+- **Functions.** ClickHouse 26.3; an unknown one fails with `UNKNOWN_FUNCTION`. Maps: `mapKeys`, `mapValues`,
+  `mapFilter`, `mapContains`, then `arraySlice` on the array (no `mapSlice`, no `mapItems`). NLP functions
+  (`synonyms`, `stem`, `lemmatize`) are off: list the spellings as `positionCaseInsensitive` conditions.
 - **Sort key.** A filter limits the rows read only on the leading columns of a table's sort key, in order: one that
   skips the first column reads the whole table. Each table's guide names its key. Reach any other filter through
   the key (`… IN (SELECT …)`), aggregate first and read the other table for the resulting ids only. A `WITH`
