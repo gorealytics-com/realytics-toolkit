@@ -6,7 +6,7 @@ Contents: Physical model · Columns · Dish labels · Source specifics · Usage 
 
 ## Physical model
 - Deduplicated VIEW (already `FINAL`) — **do not add `FINAL`**. `item_id` is unique.
-- ~693M rows, ~1.96M organizations; part of them carry dish labels — see Dish labels. **Always filter** by `organization_id` (directly or `IN (SELECT organization_id FROM agents_general.organizations WHERE ...)`) and/or `country_code`, `source`, and add `LIMIT`. Call `estimate_query_cost` before wide scans or `ARRAY JOIN`s.
+- ~693M rows, ~1.96M organizations, sorted by (`country_code`, `organization_id`); part of them carry dish labels — see Dish labels. **Always filter** by `country_code`, together with `organization_id` (directly or `IN (SELECT organization_id FROM agents_general.organizations WHERE ...)`) when the question is about venues, and add `LIMIT`: `organization_id` without `country_code` skips the first sort-key column and reads ~170x more. Call `estimate_query_cost` before wide scans or `ARRAY JOIN`s.
 - **Current menus only:** an item drops out ~3 months after it was last seen; removed items cannot be analyzed.
 - **History:** 2025-08 .. present, ≤14 monthly points; ~2/3 of items start in 2026-07 or later (see Source specifics).
 

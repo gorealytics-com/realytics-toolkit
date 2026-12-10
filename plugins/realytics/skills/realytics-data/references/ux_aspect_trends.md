@@ -32,7 +32,7 @@ The table contains aggregated quarterly metrics for UX aspects mentioned by cust
 5. When comparing affinity columns across segments, state that scales are **pipeline-defined** unless documented.
 6. A row exists only when `total_mentions` > 30 for the geography, entity and quarter, at every `admin_level`. Inside the reliable data range, an absent quarter means 0 to 30 mentions, not a missing geography. `entity` is case-sensitive, and a wrong spelling also returns nothing: find the exact value with `positionCaseInsensitive(entity, '...') > 0` first. Before comparing periods, count quarters per entity: `uniqExactIf(quarter, ...)` with `GROUP BY geography_id, entity`; a total over several entities hides gaps. If a window is short, do not report its growth as measured: report a range, counting each missing quarter as 0 to 30.
 7. `sum(total_mentions)` over all entities is not the real mention count: the same cut removes the long tail of rare entities. Measured on US geographies over 12 months, it loses about 5% at 4M+ mentions a year, 12-20% at 300k-1M, 25-40% at 50k-200k, 35-60% at 10k-15k, 55-85% at 1k-4k, over 90% below 600. Do not use it as a denominator: take both numerator and denominator from `query_aspects`.
-8. The table covers all business categories and has no category column. For a whole topic, use `query_aspects` with `positionCaseInsensitive(entity_attribute, '...') > 0`. To limit to a place, take `geography_id` and `country_code` of the `resolve_geo` candidate: `organization_id IN (SELECT organization_id FROM agents_general.organizations WHERE country_code = '<country_code>' AND has(geography_ids, <geography_id>))`.
+8. The table covers all business categories and has no category column. For a whole topic, use `query_aspects` with `positionCaseInsensitive(entity_attribute, '...') > 0`. To limit to a place, take `country_code` and `geography_id` of the `resolve_geo` candidate: `country_code = '<country_code>' AND geography_id = <geography_id>`.
 
 ### Examples
 SELECT
@@ -59,4 +59,4 @@ LIMIT 100;
 
 - `get_reliable_data_month_range` gives the first and last reliable month (`YYYY-MM`). Keep every quarter compared
   inside it: a quarter outside the range is incomplete, not a drop.
-- `resolve_geo` gives the `geography_id` for `geography_id = <geography_id>`.
+- `resolve_geo` gives the `country_code` and `geography_id` for `country_code = '<country_code>' AND geography_id = <geography_id>`: the sort key starts with `country_code`, and `geography_id` alone reads ~60x more.

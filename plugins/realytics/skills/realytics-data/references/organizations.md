@@ -1,11 +1,14 @@
 # Schema Guide: agents_general.organizations
 
-Contents: Purpose · Organisations data · Brand data (`agents_general.brands`) · Usage rules.
+Contents: Purpose · Physical model · Organisations data · Brand data (`agents_general.brands`) · Usage rules.
 
   **MCP tool:** `query_organizations` — this guide covers `agents_general.organizations` and that tool only; other `query_*` tools have their own guides.
 
   ## Purpose
   Organization data contains information on 200M+ offline businesses across 195 countries. Use this tool for all factual references about businesses.
+
+  ## Physical model
+  ~360M rows sorted by `organization_id`; any other filter scans the whole table (except the projection under Location). `popular_times` and `opening_hours` add ~1.5k characters per row, and results are cut at ~40k characters: they belong in a SELECT only when the answer needs them, not in venue lists or maps.
 
   ## Organisations data
 
@@ -54,6 +57,8 @@ Contents: Purpose · Organisations data · Brand data (`agents_general.brands`) 
   - `international_tourist_share_p` — the same tourist share for the prior period (`Nullable(Int16)`)
   - `avg_check_p` — average check for the prior period (`Nullable(Decimal(10, 2))`)
 
+  **A change between the two periods** reads only beside the same change for the venue's peers or its area (What the data measures in [SKILL.md](../SKILL.md)): `round(100 * (sum(visits_count) - sum(visits_count_p)) / nullIf(sum(visits_count_p), 0)) AS visits_change_pct` over the peer set.
+
   ### Time structures
   - **`popular_times`** — `Map(String, Map(String, Int32))` — `{day -> {hour -> popularity_index}}`
     with days `Monday` … `Sunday` and hours `00:00` … `23:00`.
@@ -90,7 +95,7 @@ Contents: Purpose · Organisations data · Brand data (`agents_general.brands`) 
   3. **JOIN `brands` only to a small result** — after `GROUP BY` / `LIMIT`, to attach names (see the Brand outlet count example). Never join it to the raw org stream.
 
   ### Best practices
-  1. Missing values are NULL; see the rule in the tool description. Never `= NULL`.
+  1. Missing values are NULL; see Missing values in [SKILL.md](../SKILL.md). Never `= NULL`.
   2. Not Nullable, for the indexes: `category_level1` is `''` for ~8M organizations; `latitude`, `longitude`, `h3idx_*` are `0` and `h3_hex_*` is `''` for ~15k without coordinates. `tourists_country_breakdown` and `delivery_ratings` signal no data with an **empty map**: guard them with `notEmpty()`.
   3. Arrays: has(), notEmpty(), length(), arrayExists() as needed; **`mx_emails` / `probed_emails`** are US-export-only — use **`notEmpty(probed_emails)`** or **`notEmpty(mx_emails)`** before indexing or treating as verified contact. Maps: mapContains() before indexing when the key may be missing.
   4. Filter early: country, category, coordinates, brand_id IN (SELECT …), then aggregations; explicit column lists and a `LIMIT` when exploring.

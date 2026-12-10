@@ -1,12 +1,15 @@
 # Schema Guide: agents_general.aspects
 
-Contents: Purpose · Aspects data · Usage rules · Query rules & best practices · Examples.
+Contents: Purpose · Physical model · Aspects data · Usage rules · Query rules & best practices · Examples.
 
   **MCP tool:** `query_aspects` — this guide covers `agents_general.aspects` and that tool only; other `query_*` tools have their own guides.
 
   ## Purpose
   Each row describes **one opinion mentioned by a customer. A single customer visit can produce multiple opinions (one per row). Rows link to organization, brand, customer demographics, geography, date, textual support (`evidence`), and a tone score (`sentiment`). 
   Use this table for opinion analytics and sentiment analyses.
+
+  ## Physical model
+  ~10.4B rows, partitioned by year of `date`, sorted by (`organization_id`, `aspect_id`). Only `organization_id` (a value or `IN (SELECT organization_id FROM agents_general.organizations WHERE ...)`), then `aspect_id` (from `search_aspects`) next to it, and a `date` range limit the rows read. `aspect_id` without `organization_id`, or a filter only on `country_code`, `brand_id` or `evidence` text, scans the whole table (30–60 s).
 
   ## Aspects data
   | Column | Type | Meaning |
@@ -36,15 +39,15 @@ Contents: Purpose · Aspects data · Usage rules · Query rules & best practices
   6. **Time ranges:** filter on `date` (`Date` — day grain). Time-of-day functions (`toHour`, `toStartOfHour`, …) are invalid on it (ClickHouse code 43); from `date` you can slice only by day and coarser (`toDayOfWeek`, `toStartOfWeek`, `toMonth`). For hour-of-day questions use `organizations.popular_times` instead.
   7. **Text:** on `evidence`, `entity_attribute`, and other string filters, use **`positionCaseInsensitive(column, '...') > 0`**; a single apostrophe inside a literal is written **`''`** (e.g. `positionCaseInsensitive(evidence, 'Dunkin''s') > 0`).
   8. **Sentiment:** positive = sentiment > 0, negative = sentiment < 0; CSAT = positive / (positive + negative) × 100.
-  9. **ReplacingMergeTree / FINAL:** duplicate rows may exist until background merges. **Do not use `FINAL`** — on this table or on joined tables — in agent or user-facing queries. To collapse to one row per mention, use `GROUP BY id, aspect_id` with `any()` / `anyLast()` over the needed columns.
-     **Aggregates and `WHERE`:** never put **`any(entity_attribute)`**, **`anyLast(...)`**, or any other aggregate in **`WHERE`** (ClickHouse: `ILLEGAL_AGGREGATION`). Filter  **`entity_attribute` / `evidence`** with **`positionCaseInsensitive(...)`** on the **raw** column **before** **`GROUP BY`**, or use **`HAVING`** for conditions on aggregates or wrap: inner query **`GROUP BY`**, outer query **`WHERE`** on the inner's result columns.
-     **ClickHouse alias trap:** if the **`SELECT`** list contains **`any(evidence) AS evidence`**, a bare **`evidence`** in **`WHERE`** can resolve to that **aggregate alias**, not the table column → same error. Use a table alias (**`FROM agents_general.aspects AS a`**) and **`positionCaseInsensitive(a.evidence, ...)`**, or rename the output column (e.g. **`any(evidence) AS evidence_snippet`**).
+  9. **Duplicates:** a mention may repeat until background merges; `FINAL` is a no-op on this view. For exact counts, take one row per mention with **`LIMIT 1 BY id, aspect_id`** in an inner query that selects the raw columns under their own names, and aggregate outside:
+     `SELECT organization_id, countIf(sentiment > 0) AS pos, countIf(sentiment < 0) AS neg FROM (SELECT organization_id, sentiment FROM agents_general.aspects WHERE … LIMIT 1 BY id, aspect_id) GROUP BY organization_id`.
+     **Aliases:** an output alias equal to a column name (`any(sentiment) AS sentiment`, `toStartOfMonth(date) AS date`) replaces that column in the rest of the query and fails with `ILLEGAL_AGGREGATION`; give every aggregate and expression a name no column has (`pos`, `month`, `evidence_snippet`). Conditions on aggregates go in `HAVING`, not `WHERE`.
   10. Aspects are quite granular, so use at least 20–50 rows for typical analysis.
 
   ## Query rules & best practices
   1. **Nullable handling:** use `IS NULL`, `IS NOT NULL`, `coalesce()` — never `= NULL`.
   2. **Filter early:** push `organization_id`, `date`, `country_code`, `user_tourist`, `price_per_person_id`, and text predicates before heavy aggregation. Only `organization_id` (and `date`, by year) limits the rows read — express a brand as an `organization_id IN (...)` subquery (see `brand_id`).
-  3. **Explicit column lists and a `LIMIT`** on exploratory queries — avoid bare `SELECT *`. Aggregates in `WHERE` and alias clashes: see Usage rule 9.
+  3. **Explicit column lists and a `LIMIT`** on exploratory queries — avoid bare `SELECT *`. Duplicates and aliases: see Usage rule 9.
   4. To limit to a place, take `geography_id` and `country_code` of the `resolve_geo` candidate: `organization_id IN (SELECT organization_id FROM agents_general.organizations WHERE country_code = '<country_code>' AND has(geography_ids, <geography_id>))`.
 
   
@@ -85,30 +88,23 @@ Contents: Purpose · Aspects data · Usage rules · Query rules & best practices
   ORDER BY mentions DESC
   LIMIT 20;
 
-  ### Same collapse with text filter (avoid alias clash)
-  SELECT
-    id,
-    any(a.date) AS date,
-    any(a.entity_attribute) AS entity_attribute,
-    any(a.evidence) AS evidence,
-    any(a.sentiment) AS sentiment
-  FROM agents_general.aspects AS a
-  WHERE a.organization_id = 13296213649888342548
+  ### Quotes on a topic, one row per mention
+  SELECT date, entity_attribute, evidence, sentiment
+  FROM agents_general.aspects
+  WHERE organization_id = 13296213649888342548
     AND (
-      positionCaseInsensitive(a.evidence, 'sold out') > 0
-      OR positionCaseInsensitive(a.evidence, 'out of stock') > 0
-      OR positionCaseInsensitive(a.evidence, 'unavailable') > 0
-      OR positionCaseInsensitive(a.evidence, 'run out') > 0
-      OR positionCaseInsensitive(a.evidence, 'ran out') > 0
+      positionCaseInsensitive(evidence, 'sold out') > 0
+      OR positionCaseInsensitive(evidence, 'out of stock') > 0
+      OR positionCaseInsensitive(evidence, 'ran out') > 0
     )
-  GROUP BY id
-  ORDER BY max(a.date) DESC
+  ORDER BY date DESC
+  LIMIT 1 BY id, aspect_id
   LIMIT 30;
 
   ### Common pitfalls
   - Ad-hoc sentiment buckets: `sentiment > 0` is positive, `< 0` negative — don't invent other thresholds unless the user sets them.
-  - `any(evidence) AS evidence` + bare `evidence` in `WHERE` → ILLEGAL_AGGREGATION; qualify (`a.evidence`) or rename the alias (see Usage rule 9 and the collapse example).
-  - Per-review price-band stats: one review yields many aspect rows and this view has no review key; `GROUP BY id` gives one row per opinion (2-3 per review), so the counts are opinions, not reviews.
+  - A short word in a text filter also matches inside longer ones (`'line'` in "cleanliness", "friendliness"): filter a topic by `aspect_id` from `search_aspects` or by a phrase (`'long line'`).
+  - Per-review price-band stats: one review yields many aspect rows and this view has no review key; `LIMIT 1 BY id, aspect_id` gives one row per opinion (2-3 per review), so the counts are opinions, not reviews.
 
 ## Related tools
 
