@@ -21,10 +21,16 @@ periods exactly as the data returns them, and say when the data has no answer.
    inside the returned `min_year_month`..`max_year_month`.
 3. **Cost.** Call `estimate_query_cost` before a wide or uncertain query (no sort-key filter, an `ARRAY JOIN`,
    a scan of `aspects` without `organization_id`).
-4. **One venue.** Find the venue's `organization_id` in `organizations` with its name AND its place in the filter.
-   After an empty result, change the key: the name in another spelling (with and without "Café", accents, English
-   and local), then the street, the postal code, or a lat/lon box. A venue no key finds is absent from the data:
-   figures for its area or category describe the area, not the venue.
+4. **A named venue.** Every venue known by name gets its `organization_id` from `search_organizations`: the
+   user's own, a competitor or neighbour the user names, and any venue you name yourself during the analysis (a
+   chain branch, a place from reviews, a benchmark). `query` is the name with the street and city, `country_code`
+   the venue's country. Without the country the search runs over every country and the top hit is less reliable:
+   take it from the conversation, and when the user has not said where their venue is, ask for the country first. Take the
+   hit whose name and address match; then read the venue from `organizations` by that `organization_id`. When the
+   search returns no match, look in `organizations` by name AND place: the name in another spelling (with and
+   without "Café", accents, English and local), then the street, the postal code, or a lat/lon box. A venue no key
+   finds is absent from the data: figures for its area or category describe the area, not the venue. Details:
+   [organizations.md](references/organizations.md#finding-a-venue).
 5. **Topics in reviews.** `search_aspects` turns a phrase ("long wait", "tasty food") into `aspect_id` values for
    `WHERE aspect_id IN (...)`.
 6. **Competitors.** One venue: `search_organization_competitors`; many venues:

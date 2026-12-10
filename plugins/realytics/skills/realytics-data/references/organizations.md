@@ -17,7 +17,7 @@ Contents: Purpose · Physical model · Organisations data · Brand data (`agents
   |--------|------|-------|
   | `organization_id` | UInt64 | Unique organization identifier |
   | `organization_status` | LowCardinality(String) | Lifecycle status: **`operational`**, **`temporarily_closed`**, **`permanently_closed`**, **`unknown`**. Apply the default status filter (see Usage rules). |
-  | `name` | String | Current name of the organization Google self-card (`cards.organization_cards`, card id = `organization_id`); **not** the frozen `organizations.organizations` master name — master name is used only as a fallback when the card is missing, re-matched to another organization, or its name is empty |
+  | `name` | String | Current name of the organization as its Google listing shows it; a fallback name when that listing has none |
   | `brand_id` | Nullable(UInt64) | Brand link; **`NULL`** for independent / unbranded locations: `brand_id IS NULL` |
 
   ### Contact
@@ -63,7 +63,7 @@ Contents: Purpose · Physical model · Organisations data · Brand data (`agents
   - **`popular_times`** — `Map(String, Map(String, Int32))` — `{day -> {hour -> popularity_index}}`
     with days `Monday` … `Sunday` and hours `00:00` … `23:00`.
   - **`opening_hours`** — `Map(String, Array(Tuple(opening String, closing String)))` — `{day -> [(open, close), ...]}` as `HH:MM` strings, several per day for split shifts. A day can instead hold **one state interval with an empty `closing`**: `('Closed', '')` or `('Open 24 hours', '')` — about a quarter of all intervals. `toUInt8(substring(opening, 1, 2))` throws on them: skip `opening IN ('Closed', 'Open 24 hours')` or parse with `toUInt8OrNull`.
-  - **`delivery_ratings`** — `Map(String, Map(Date, Float32))` — rating history of the organization's delivery cards: `{delivery source name -> {day the source parser saw a new rating -> rating}}`. Sources include `ubereats`, `wolt`, `glovo`, `Doordash`, `Bolt Food`, `Just Eat`, …. The rating holds until the next day key; days in between were parsed without a change. One card per source (the one with the most reviews). Ratings are on each source's own scale — **never compare raw values across sources**: 0–5 `ubereats`, `Doordash`, `Bolt Food`; 0–10 `wolt`; 0–100 `glovo`. History starts 2026-04-17; an earlier key is the last parse of a card not parsed since. **Empty map = no delivery card with a rating** — guard with `notEmpty()` / `mapContains()`.
+  - **`delivery_ratings`** — `Map(String, Map(Date, Float32))` — rating history of the organization on delivery platforms: `{delivery source name -> {day the source parser saw a new rating -> rating}}`. Sources include `ubereats`, `wolt`, `glovo`, `Doordash`, `Bolt Food`, `Just Eat`, …. The rating holds until the next day key; days in between were parsed without a change. One listing per source (the one with the most reviews). Ratings are on each source's own scale — **never compare raw values across sources**: 0–5 `ubereats`, `Doordash`, `Bolt Food`; 0–10 `wolt`; 0–100 `glovo`. History starts 2026-04-17; an earlier key is the last parse of a listing not parsed since. **Empty map = no delivery rating** — guard with `notEmpty()` / `mapContains()`.
 
   ## Brand data (`agents_general.brands`)
   Brand display names and synonyms live in **`agents_general.brands`**, not on `organizations`. 
@@ -226,8 +226,27 @@ Contents: Purpose · Physical model · Organisations data · Brand data (`agents
   - Never compare raw `delivery_ratings` values across sources — each source uses its own scale.
   - **`mx_emails` / `probed_emails`** exist only for the temporary US export — outside **`country_code = 'US'`** they are always empty; do not treat empty arrays as “verified no email.”
 
+## Finding a venue
+
+Resolve every venue known by name to its `organization_id` with `search_organizations` before any query on this
+table: the user's own venue, a competitor or neighbour the user names, and any venue you look up yourself (a chain
+branch, a place mentioned in reviews, a benchmark).
+- `query`: the venue's name with its street and city, in any language and script.
+- `country_code`: the ISO 3166-1 alpha-2 code of the venue's country (`US`, `PT`, `FR`). It narrows the search and
+  makes the top hit more accurate. Take it from the conversation (the user's city, an earlier hit's
+  `country_code`); when the user has not said where their venue is, ask before searching: "In which country is your
+  venue?". Omit it only when no one can say.
+- Hits come best first with `id` (= `organization_id`), `name`, `address`, `brand_name`, `category_name`. Take the
+  hit whose name and address match the user's; two close hits (two branches at nearby addresses) → ask which
+  one. An empty list means no confident match.
+- `active_only` (default true) leaves closed venues out: pass false when the user asks about a closed venue.
+- Then read the venue here by `WHERE organization_id = <id>` (the sort key: one granule).
+- No match: search this table by name AND place (`country_code`, then the city through `has(geography_ids, …)`,
+  the street or a lat/lon box), the name in other spellings. Never by name alone: it scans ~360M rows.
+
 ## Related tools
 
+- `search_organizations` finds a venue's `organization_id` by name and address (Finding a venue above).
 - `resolve_geo` turns a place into the `geography_id` used in `has(geography_ids, <geography_id>)`; see the
   workflow in the skill body.
 - `search_organization_competitors` (one venue, input `organization_id` as a string) and
@@ -240,7 +259,7 @@ Both tools apply the same logic; the batch reads a mart precomputed daily (`buil
 **Pools.**
 - Category co-occurrence: venues whose level-5 category pairs with the anchor's category in
   `agents_general.category_cooccurrence` (source/target = `category_id_level5`).
-- Curated "also search" pairs from the venue cards (`zone = also_search`).
+- Curated "also search" pairs of venues (`zone = also_search`).
 
 **Radius.** `R` is the co-occurrence `model_radius_m` of the category pair (5 km for an "also search" pair without a
 co-occurrence edge). When fewer than 5 competitors fall inside `R`, the radius is tripled (`radius_multiplier = 3`),

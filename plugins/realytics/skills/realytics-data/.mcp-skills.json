@@ -1,12 +1,12 @@
 {
   "source": "https://mcp.dev.rint.rea/mcp",
   "files": {
-    "SKILL.md": "33c4064109e4ebf75133a4c97c1c1c5cefe87ea423476feb58a11dd98a2b5dc5",
+    "SKILL.md": "d56d4ef8d2f2166de902d78f30b157f59eab1024006b76b12a7f919dc5837896",
     "references/aspects.md": "c12e8d9eed51c34ebc48ce6e17f36268dfa931f64f906e5589bd10ebe2c2b60a",
     "references/brands.md": "dc5156fdac68df6d4fa1a395e41878dbba4e26031bcc7645dbf7671fca063e8b",
     "references/organization_items.md": "aa32a8d276e2750a75f5885f0ab182ec54e1600c361e58c8ddded216657d4094",
     "references/organization_trends.md": "1c305304cb3e77df9dfc0de8c6881b07e5ce14f25fb6f593b4bd7a9c41480588",
-    "references/organizations.md": "4abc3408dcf0a9001abf9d07e75252a8a2df89f7220f7a5bac252610d647d0b2",
+    "references/organizations.md": "8ea12af53be2b6ee9317ba6905632027ac49a4c07ea95836189077532513daa9",
     "references/ux_aspect_trends.md": "9d84fdb3cdb31cbe3ae91b6c6923580225a3b05aa640d23a76554e77d280354f"
   }
 }
