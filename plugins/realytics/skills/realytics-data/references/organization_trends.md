@@ -1,59 +1,52 @@
 # Schema Guide: agents_general.organization_trends
 
-  ## Purpose
-  The table contains aggregated quarterly metrics for business categories in various locations. Use this table to analyse business trends in given area. Use resolve_geo tool for resolving proper geo name.
+**Tool:** `query_organization_trends`. Quarterly figures of one business category in one area: how many venues are
+active and open, their visits, the share held by chains, satisfaction and average check. Use it for the market around
+a venue: whether its category grows in its district, how chains weigh there, where the category's check sits.
 
-  ## organization_trends data
-  | Column | Type | Meaning |
-  |--------|------|---------|
-  | `country_code` | LowCardinality(String) | ISO country code. Do not confuse with numeric `country_id` in raw tables. |
-  | `geography_id` | UInt64 | ID in the normalized geography hierarchy. |
-  | `geography_name` | Nullable(String) | Region name. |
-  | `admin_level` | UInt16 | Administrative level in the geography hierarchy. |
-  | `category_id_level5` | UInt32 | Level-5 category ID in the organization taxonomy. |
-  | `category_name_level5` | String | Level-5 category name. |
-  | `quarter` | Date | Quarter start date (grain). |
-  | `active_stores` | UInt32 | Active store count for the cell. |
-  | `stores_opened` | UInt32 | Estimated openings in the quarter. |
-  | `visits_count` | UInt32 | Sum of visit counts for organizations in the cell. |
-  | `CSAT` | Nullable(Int16) | Customer Satisfaction score 0–100 (integer). |
-  | `chains_store_share` | Float32 | Share of active stores attributed to chain brands, percent. |
-  | `chains_traffic_share` | Nullable(Float32) | Share of chain-attributed visit volume, percent. |
-  | `avg_check` | Nullable(Decimal(10, 2)) | Average check. Cross-country comparisons require `currency_iso4217`. |
-  | `currency_iso4217` | LowCardinality(Nullable(String)) | ISO 4217 currency code for `avg_check`. |
+## Columns
+One row per `(geography_id, category_id_level5, quarter)`.
 
-  Each row is a **quarterly aggregate** for one combination of country, geography, level-5 category, and quarter.
+| Column | Type | Meaning |
+|--------|------|---------|
+| `country_code` | LowCardinality(String) | ISO 3166-1 alpha-2; first column of the sort key |
+| `geography_id` | UInt64 | Area, as `resolve_geo` returns it |
+| `geography_name` | Nullable(String) | Area name |
+| `admin_level` | UInt16 | Level of the area: 2 = country, higher = smaller areas |
+| `category_id_level5`, `category_name_level5` | UInt32, String | Level-5 category (`'Coffee shop'`); `organizations` calls it `category_level5` |
+| `quarter` | Date | First day of the quarter |
+| `active_stores` | UInt32 | Venues of the category active in the area during the quarter |
+| `stores_opened` | UInt32 | Of them, venues that opened in the quarter |
+| `visits_count` | UInt32 | Visits to those venues in the quarter, relative as in `organizations` |
+| `CSAT` | Nullable(Int16) | `100 * positive / (positive + negative)` over the review aspect mentions of those venues in the quarter. `NULL` below 10 positive mentions |
+| `chains_store_share` | Float32 | Percent of `active_stores` that belong to a chain brand |
+| `chains_traffic_share` | Nullable(Float32) | Percent of `visits_count` at chain venues |
+| `avg_check` | Nullable(Decimal(10, 2)) | Average check per person over the area's venues of the category, in `currency_iso4217`. `NULL` below 10 reviews that give a check |
+| `currency_iso4217` | LowCardinality(Nullable(String)) | Currency of `avg_check` |
 
-  ## Usage rules
-  1. **Column formulas:** Do not invent definitions. If the user asks how a metric is computed, explain what is known from the schema and note that exact business logic may vary.
-  2. **One row per key:** the mart is rebuilt in full on every ETL run, so there is exactly one row per `(geography_id, category_id_level5, quarter)` — do not add `FINAL` and do not collapse rows with `GROUP BY … any()`. Sum only `active_stores`, `stores_opened` and `visits_count`, within one `geography_id` or one `admin_level`: a country-wide sum over all levels is about 3.7x too high. Never sum `CSAT`, shares or `avg_check`.
-  3. **Country filter:** Use `country_code`, not a numeric country ID, unless the user has already mapped ID → code.
-  4. **Quarter-over-quarter:** Compare quarters using `lagInFrame` / `neighbor` or a self-`JOIN` on `(country_code, geography_id, category_id_level5)`.
-  5. **SQL identifiers:** Use only column names from the schema above. The category here is `category_name_level5` / `category_id_level5`; `category_level5` is a column of `organizations`, not of this table. Legacy names such as `stores_share`, `trafic_share`, or `reviews` are invalid.
+## Usage rules
+1. **Place.** `country_code = '<country_code>' AND geography_id = <geography_id>` from the `resolve_geo` candidate:
+   the sort key starts with `country_code`, and `geography_id` alone reads ~60× more.
+2. **Sums.** Each area repeats the venues of the areas inside it, so sum `active_stores`, `stores_opened` and
+   `visits_count` within one `geography_id` or one `admin_level`; a country-wide sum over all levels is ~3.7× too
+   high. `CSAT`, shares and `avg_check` are ratios: compare them, never sum them.
+3. **One row per key.** The table is rebuilt in full on every run: no `FINAL`, no collapsing `GROUP BY`.
+4. **Quarter over quarter.** `lagInFrame(x) OVER (PARTITION BY geography_id, category_id_level5 ORDER BY quarter)`.
+   A quarter can be absent, so check that the previous row is `addQuarters(quarter, -1)` before calling a change
+   quarterly. Two or three quarters are points, not a trend.
+5. **Months.** Keep every quarter inside `get_reliable_data_month_range`: a quarter outside it is incomplete, not a
+   drop.
 
-  ## Example query
-  SELECT
-      quarter,
-      geography_name,
-      category_name_level5,
-      active_stores,
-      visits_count,
-      chains_store_share,
-      chains_traffic_share,
-      CSAT,
-      avg_check,
-      currency_iso4217
-  FROM agents_general.organization_trends
-  WHERE country_code = 'US'
-    AND quarter >= toDate('2023-01-01')
-    AND CSAT IS NOT NULL
-    AND chains_traffic_share IS NOT NULL
-    AND avg_check IS NOT NULL
-  ORDER BY quarter DESC, geography_id, category_id_level5
-  LIMIT 100;
-
-## Related tools
-
-- `get_reliable_data_month_range` gives the first and last reliable month (`YYYY-MM`). Keep every quarter compared
-  inside it: a quarter outside the range is incomplete, not a drop.
-- `resolve_geo` gives the `country_code` and `geography_id` for `country_code = '<country_code>' AND geography_id = <geography_id>`: the sort key starts with `country_code`, and `geography_id` alone reads ~60x more.
+## Example
+One category in one area, quarter by quarter:
+```sql
+SELECT quarter, geography_name, active_stores, stores_opened, visits_count,
+  chains_store_share, chains_traffic_share, CSAT, avg_check, currency_iso4217
+FROM agents_general.organization_trends
+WHERE country_code = 'US'
+  AND geography_id = 5020991304016775892
+  AND category_name_level5 = 'Coffee shop'
+  AND quarter >= toDate('2024-01-01')
+ORDER BY quarter
+LIMIT 20;
+```

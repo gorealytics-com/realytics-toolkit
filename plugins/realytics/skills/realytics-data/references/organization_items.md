@@ -59,21 +59,21 @@ Items are matched to a shared dish dictionary, so menus can be compared across o
 3. **History arrays.** Backtick dotted names. Unroll with `` ARRAY JOIN `price.month` AS month, `price.value` AS price, `price.currency` AS cur `` or index directly: `` `price.value`[1] ``, `` `price.month`[-1] ``, `` length(`price.month`) ``. For trends compare the same items across months (e.g. `` `price.month`[1] = '2025-08-01' ``), not medians over changing item sets.
 4. **Current price** = `last_price`; trends = arrays (they differ in ~0.1% of rows).
 5. **Outliers:** placeholders (`0.01`), bundles, mis-parsed jumps (568 → 39 800). Prefer `median`/`quantile`; drop >5x changes; inspect extremes before reporting. Cast to `Float64` before dividing prices (Decimal overflow).
-6. **Brand, location, business category** live in `agents_general.organizations` (`brand_id`, `category_level1..5`, coordinates, `h3idx_res7/8`): select `organization_id`s there first; never guess `brand_id`. `category_l1/l2` are menu sections, not this taxonomy. To limit to a place, take `geography_id` and `country_code` of the `resolve_geo` candidate: `organization_id IN (SELECT organization_id FROM agents_general.organizations WHERE country_code = '<country_code>' AND has(geography_ids, <geography_id>))`.
-7. **Text search** is the fallback — for a dish, go through the labels first (rule 9). `positionCaseInsensitive(item_name, '...') > 0` (apostrophe = `''`); menus are in the local language — search local terms too (`café`, `hamburguesa`).
-8. Scrape frequency and monthly price aggregation are defined by the ETL — do not invent them.
-9. **Comparing dishes.** Compare within one `source`, one `currency`, and foodservice organizations, and keep `dish_category_id IS NOT NULL AND label_format = 'single'`, or combos, kids menus, add-ons, and catering trays distort the medians; when other formats are in scope, `GROUP BY label_format` rather than mixing them. Take the portion into account whenever it is filled: compare inside the same `amount` + `unit` (rule 10 for the units to report), and where it is NULL say that the figure mixes portions. `size` words are not comparable between organizations (a `small` pizza runs 6″–14″). Select and aggregate dishes with `dish_id` / `dish_kind_id` / `dish_category_id`, not with `item_name`.
-10. **Units in the answer.** Compare on the normalized `amount` + `unit`, but report the numbers in the unit system that dominates `stated_unit` in the same selection: for American menus convert the normalized value back (`cm` / 2.54 → in, `ml` / 29.5735 → fl_oz, `g` / 28.3495 → oz), for metric ones show `amount` as it is. `piece` and `serving` stay unchanged. Always name the unit — `12 in`, not `12`.
-11. **Patterns and differences.** Answer "how do prices differ" or "what are the patterns" with magnitude first — median price, or median change among the items that actually changed, with `quantile(0.25)` / `quantile(0.75)`. Where the median change is 0 for most groups, say so, and only then rank by the share of items that moved: a share describes how often prices were revised, not by how much, and a revision can go both ways.
-12. **Chain composition.** Before ranking dishes, categories, or areas, check how their items split across brands (`brand_id` in `agents_general.organizations`). Where one brand holds most of a group's items, the ranking reflects that brand's pricing rather than the dish — report per brand, or split chains and independents, and say which one the figure is.
-13. **Naming the levels.** In prose call `dish_name` a dish, `dish_kind_name` a family, `dish_category_name` a category, `dish_category_group` a group. Say at which level a figure was aggregated and how many dishes stand behind it — "23 dishes in the Salads category", not "23 salads".
+6. **Brand, location, business category** live in `agents_general.organizations` (`brand_id`, `category_level1..5`, coordinates, `h3idx_res7/8`): select `organization_id`s there first; never guess `brand_id`. `category_l1/l2` are menu sections, not this taxonomy. To limit to a place, take `geography_id` and `country_code` of the `resolve_geo` candidate: ``country_code = '<country_code>' AND organization_id IN (SELECT organization_id FROM agents_general.organizations WHERE country_code = '<country_code>' AND has(geography_ids, <geography_id>))`.
+7. **Text search** is the fallback — for a dish, go through the labels first (rule 8). `positionCaseInsensitive(item_name, '...') > 0` (apostrophe = `''`); menus are in the local language — search local terms too (`café`, `hamburguesa`).
+8. **Comparing dishes.** Compare within one `source`, one `currency`, and foodservice organizations, and keep `dish_category_id IS NOT NULL AND label_format = 'single'`, or combos, kids menus, add-ons, and catering trays distort the medians; when other formats are in scope, `GROUP BY label_format` rather than mixing them. Take the portion into account whenever it is filled: compare inside the same `amount` + `unit` (rule 9 for the units to report), and where it is NULL say that the figure mixes portions. `size` words are not comparable between organizations (a `small` pizza runs 6 to 14 in). Select and aggregate dishes with `dish_id` / `dish_kind_id` / `dish_category_id`, not with `item_name`.
+9. **Units in the answer.** Compare on the normalized `amount` + `unit`, but report the numbers in the unit system that dominates `stated_unit` in the same selection: for American menus convert the normalized value back (`cm` / 2.54 → in, `ml` / 29.5735 → fl_oz, `g` / 28.3495 → oz), for metric ones show `amount` as it is. `piece` and `serving` stay unchanged. Always name the unit — `12 in`, not `12`.
+10. **Patterns and differences.** Answer "how do prices differ" or "what are the patterns" with magnitude first — median price, or median change among the items that actually changed, with `quantile(0.25)` / `quantile(0.75)`. Where the median change is 0 for most groups, say so, and only then rank by the share of items that moved: a share describes how often prices were revised, not by how much, and a revision can go both ways.
+11. **Chain composition.** Before ranking dishes, categories, or areas, check how their items split across brands (`brand_id` in `agents_general.organizations`). Where one brand holds most of a group's items, the ranking reflects that brand's pricing rather than the dish — report per brand, or split chains and independents, and say which one the figure is.
+12. **Naming the levels.** In prose call `dish_name` a dish, `dish_kind_name` a family, `dish_category_name` a category, `dish_category_group` a group. Say at which level a figure was aggregated and how many dishes stand behind it — "23 dishes in the Salads category", not "23 salads".
 
 ## Sample queries
 Current menu of one organization:
 ```sql
 SELECT source, category_l1, item_name, last_price, currency, has_options
 FROM agents_general.organization_items
-WHERE organization_id = 7945353919514582942
+WHERE country_code = 'MX'
+  AND organization_id = 7945353919514582942
 ORDER BY source, category_l1, item_name
 LIMIT 200;
 ```
@@ -83,7 +83,8 @@ Brand products with the biggest price change since 2025-08 (median across locati
 SELECT item_name, count() AS locations,
     round(median((toFloat64(last_price) / toFloat64(`price.value`[1]) - 1) * 100), 1) AS median_change_pct
 FROM agents_general.organization_items
-WHERE organization_id IN (
+WHERE country_code = 'US'
+  AND organization_id IN (
         SELECT organization_id FROM agents_general.organizations
         WHERE brand_id = 456370367 AND country_code = 'US')
   AND source = 'ubereats'
@@ -100,7 +101,8 @@ Menu inflation of one product across a brand's locations (same items every month
 SELECT month, cur, count() AS observations, median(price) AS median_price
 FROM agents_general.organization_items
 ARRAY JOIN `price.month` AS month, `price.value` AS price, `price.currency` AS cur
-WHERE organization_id IN (
+WHERE country_code = 'US'
+  AND organization_id IN (
         SELECT organization_id FROM agents_general.organizations
         WHERE brand_id = 456370367 AND country_code = 'US')
   AND source = 'ubereats'
@@ -116,7 +118,8 @@ Best-rated items of a brand (rating weighted by the number of ratings):
 SELECT item_name, count() AS locations, sum(ppl_rated_cnt) AS ratings,
     round(sum(item_rating * ppl_rated_cnt) / sum(ppl_rated_cnt), 1) AS rating_pct
 FROM agents_general.organization_items
-WHERE organization_id IN (
+WHERE country_code = 'US'
+  AND organization_id IN (
         SELECT organization_id FROM agents_general.organizations
         WHERE brand_id = 456370367 AND country_code = 'US')
   AND source = 'ubereats'
@@ -133,7 +136,8 @@ Price level by dish and portion among competitors in an area (labelled rows only
 SELECT dish_name, amount, unit, count() AS items,
     round(median(toFloat64(last_price)), 2) AS median_price
 FROM agents_general.organization_items
-WHERE organization_id IN (
+WHERE country_code = 'US'
+  AND organization_id IN (
         SELECT organization_id FROM agents_general.organizations
         WHERE country_code = 'US' AND has(geography_ids, <geography_id from resolve_geo>))
   AND source = 'ubereats'

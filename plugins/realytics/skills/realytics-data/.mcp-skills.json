@@ -1,12 +1,12 @@
 {
   "source": "https://mcp.dev.rint.rea/mcp",
   "files": {
-    "SKILL.md": "8a1536587d87683af979168028c8797c0f8e942f3d45faa8edc464868a8a6af0",
-    "references/aspects.md": "733f2b54ef3a360853cd2826c6ca6c3a3465c2ee4b120221598d204c2170923f",
-    "references/brands.md": "e2c2028721f469f7a00cae9a771888989af96d5227b5f0b3afccb6e5416a03d8",
-    "references/organization_items.md": "aa32a8d276e2750a75f5885f0ab182ec54e1600c361e58c8ddded216657d4094",
-    "references/organization_trends.md": "1c305304cb3e77df9dfc0de8c6881b07e5ce14f25fb6f593b4bd7a9c41480588",
-    "references/organizations.md": "581993a89bda858058c157d52294f37cb4c5c3b778dc0e81fd4bf5f9e5678a3d",
-    "references/ux_aspect_trends.md": "9d84fdb3cdb31cbe3ae91b6c6923580225a3b05aa640d23a76554e77d280354f"
+    "SKILL.md": "9b7fca8464cdb8a1f9079de02c3fc31034f0513de6d501bac6c6331d416dc123",
+    "references/aspects.md": "1f58cf1cd84b1e5d5d608563a00cf40c86203ac515ad907e4f3eca6fed37a7fe",
+    "references/brands.md": "79d45e00bb061f7b54a36654d00739985afee5c7d31e69a11d14837a2a98d841",
+    "references/organization_items.md": "c5a5e15ec344f6fd62349b6cbee93ca7e3547a0d3932d7c3c2b22f9d452d564d",
+    "references/organization_trends.md": "caaeca0d39fb7b20ac15e5951f6430e82fe97d6d3e75d44356584ac180401d3d",
+    "references/organizations.md": "95bf3acd9741ae37bf459cd48b381c16f1fc73471ebeb5f0fa3b90fb320aec6e",
+    "references/ux_aspect_trends.md": "ed476b2422b68d17bb36bcedbf2c6ce698e683bcc5e9c87784793295b121bec5"
   }
 }

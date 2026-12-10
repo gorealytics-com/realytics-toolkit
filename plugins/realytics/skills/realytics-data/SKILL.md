@@ -4,8 +4,8 @@ description: Query Realytics local-business data through the Realytics MCP tools
   venues, visits, audiences, review aspects with the guest's words, menus and delivery
   prices, competitors, quarterly market trends for restaurants, cafés, retail and
   services. Load before the first Realytics tool call. Holds the order of the tools,
-  what each kind of data measures, the ClickHouse SQL rules of the `query_*` tools
-  and one guide per table.
+  what each kind of data measures and can support, the ClickHouse SQL rules of the
+  `query_*` tools and one guide per table.
 ---
 # Realytics data
 
@@ -16,43 +16,62 @@ periods exactly as the data returns them, and say when the data has no answer.
 ## Workflow
 
 1. **Place.** Turn any place text into a `geography_id` with `resolve_geo` before a geo-scoped query; with several
-   candidates, ask which one is meant. [Place filters](#place-filters) limits each table to a candidate.
+   candidates, ask which one is meant. Each table's guide shows the condition that limits it to a candidate: keep
+   `country_code` in it, because it limits the read to one country.
 2. **Months.** When the answer depends on dates, call `get_reliable_data_month_range` and keep every time window
    inside the returned `min_year_month`..`max_year_month`.
 3. **Cost.** Call `estimate_query_cost` before a wide or uncertain query (no sort-key filter, an `ARRAY JOIN`).
 4. **A named venue.** Every venue known by name gets its `organization_id` from `search_organizations` before any
-   query about it. The query, the country and the search when it finds no match:
-   [organizations.md, Finding a venue](references/organizations.md#finding-a-venue).
+   query about it. The query, the country and what to do when the search finds no match: `references/organizations.md`,
+   section Finding a venue.
 5. **Topics in reviews.** `search_aspects` turns a phrase ("long wait", "tasty food") into `aspect_id` values for
-   `WHERE aspect_id IN (...)`.
+   `WHERE aspect_id IN (...)`. A text filter on `evidence` misses most mentions of a topic; it is for picking quotes.
 6. **Competitors.** One venue: `search_organization_competitors`; many venues:
    `search_organization_competitors_batch`; brands in an area: `search_brand_competitors` after `resolve_geo` and
-   `query_brands`. How competitors are picked: venues in [organizations.md](references/organizations.md), brands
-   in [brands.md](references/brands.md). The candidates compete; they are not all alike: a benchmark compares
-   venues of one format and price level, and names where a candidate differs.
+   `query_brands`. How competitors are picked: venues in `references/organizations.md`, brands in
+   `references/brands.md`. The candidates compete; they are not all alike: a benchmark compares venues of one
+   format and price level, and names where a candidate differs.
 
 ## What the data measures
 
 Margins, costs, staffing and the till are outside the data.
 
-- **Visits**: activity recorded around a location for a share of its real customers. Relative: it compares
-  venues, periods and shares; it is neither a door count nor a number of guests, and no base for money.
+- **Visits** (`visits_count`): activity recorded around a location for a share of its real customers. Relative: it
+  compares venues, periods and shares; it is neither a door count nor a number of guests, and no base for money.
 - **Two periods** (current and the `_p` columns, or quarters of a trend table): the data's coverage shifts
-  between them, so a venue's change reads only beside the same change for its peers or its area.
-- **Reviews, aspects**: what guests wrote, one row per mention, without the business's replies. A share on
-  fewer than about 20 mentions is a rough read.
-- **Gender, generation, tourists**: inferred from public profiles and review behavior. The `*_affinity` and
-  `*_index` columns hold 100 for the national average: 118 is 18% more than it, 75 a quarter less.
+  between them, so a venue's change reads only beside the same change for its peers or its block.
+- **Reviews, aspects**: what guests wrote, one row per mention of an aspect, without the business's replies. A share
+  on fewer than about 20 mentions is a rough read.
+- **Gender, generation, tourists**: inferred from public profiles and review behavior. The `*_affinity` columns hold
+  100 for the country's share: 118 is 18% more than it, 75 a quarter less. A venue's affinity covers all its review
+  authors, locals and visitors together.
 - **Average check**: per-person spend estimated from price, menu and review signals, not the till's ticket.
-  Purchasing power is that estimate × traffic.
+- **Purchasing power** (`purchasing_power_index_res7`, `_res8`): 0–100, the rank of the H3 cell within its country by
+  the spend and activity of its food venues. 100 is the strongest cell of the country, not a multiple of an average.
 - **Busy hours** (`popular_times`): 0–100 per weekday and hour, relative to that venue's own busiest hour.
-  Between venues only the shape of the week compares.
+  Between venues only the shape of the week compares. There is no earlier period of busy hours.
 - **Menu prices**: from delivery platforms; in-house prices may differ.
-- **Trade area**: H3 resolution 8, about 0.74 km² — the few blocks around a venue; resolution 7 is the wider
-  neighborhood.
+- **Trade area**: H3 resolution 8 (`h3idx_res8`), about 0.74 km² — the few blocks around a venue; resolution 7 is the
+  wider neighborhood.
 - **An empty result** is "no data", not zero.
-- **A claim about a group** ("most", "all", "only", "rivals grew", "the busiest") is a count made in SQL
-  (`countIf(...)` beside `count()`), written as "X of N" with the exceptions named; never a reading of rows by eye.
+
+## Claims the data supports
+
+Each claim in an answer rests on a query result, read the way the data allows:
+
+- **Group claims** ("the main complaint", "the only café", "most", "all", "rivals grew", "the busiest"): one grouped
+  query over the whole set, with no `LIMIT` or `HAVING` cutting the set before the count (`countIf(...)` beside
+  `count()`). Write "X of N" and name the runner-up. Close aspects (staff courtesy, friendliness, attentiveness)
+  are summed into one theme before one theme is called the main one.
+- **Counts**: visits, reviews and mentions are sample sizes, never guests, orders or covers. A count over a period
+  is not a per-day figure.
+- **Time of day**: `aspects.date` is the day the review was published, without an hour and not the day of the
+  visit. Hour-of-day comes only from `popular_times`, which has no earlier period to compare with.
+- **Audience**: a venue's `*_affinity` and `international_tourist_share` describe all its review authors. A profile
+  of locals alone comes from `aspects` with `user_tourist = 0`.
+- **Competitors**: what competitors' guests say, pay or do comes from a query on the competitors' ids.
+- **Change**: a venue's change between periods reads beside the change of its block or its competitors over the same
+  periods (`references/organizations.md`, example Venue beside its block).
 
 ## Tables
 
@@ -63,17 +82,12 @@ letter for letter (`'Coffee shop'`).
 
 | Table | Tool | Grain | Guide |
 |---|---|---|---|
-| `organizations` | `query_organizations` | one row per location: geography, categories, brand, visits, demographics, review metrics, `popular_times`, `opening_hours` | [organizations.md](references/organizations.md) |
-| `brands` | `query_brands` | one row per brand: names, synonyms, umbrella brand | [brands.md](references/brands.md) |
-| `aspects` | `query_aspects` | one row per aspect mention in a review, with the guest's `evidence` text; the review-level source (ratings and review ids are not exposed) | [aspects.md](references/aspects.md) |
-| `organization_items` | `query_organization_items` | one row per menu item per venue and delivery source, with price history | [organization_items.md](references/organization_items.md) |
-| `organization_trends` | `query_organization_trends` | quarter × geography × level-5 category: stores, chain share, CSAT, average check | [organization_trends.md](references/organization_trends.md) |
-| `ux_aspect_trends` | `query_ux_aspect_trends` | quarter × geography × aspect entity: mentions and audience affinity | [ux_aspect_trends.md](references/ux_aspect_trends.md) |
-
-## Place filters
-
-A `resolve_geo` candidate gives a `geography_id` and its `country_code`; each table's guide shows the
-condition that takes them. `country_code` stays in the condition: it limits the read to one country.
+| `organizations` | `query_organizations` | one row per location: geography, categories, brand, visits, demographics, review metrics, `popular_times`, `opening_hours` | `references/organizations.md` |
+| `brands` | `query_brands` | one row per brand: names, synonyms, umbrella brand | `references/brands.md` |
+| `aspects` | `query_aspects` | one row per aspect mention in a review, with the guest's `evidence` text; ratings and review ids are not exposed | `references/aspects.md` |
+| `organization_items` | `query_organization_items` | one row per menu item per venue and delivery source, with price history | `references/organization_items.md` |
+| `organization_trends` | `query_organization_trends` | quarter × geography × level-5 category: stores, chain share, CSAT, average check | `references/organization_trends.md` |
+| `ux_aspect_trends` | `query_ux_aspect_trends` | quarter × geography × aspect entity: mentions and audience affinity | `references/ux_aspect_trends.md` |
 
 ## SQL rules
 
@@ -82,14 +96,16 @@ condition that takes them. `country_code` stays in the condition: it limits the 
   statement or table (`SHOW`, `system.*`, `agents_general.reviews`) is rejected.
 - **Text.** `positionCaseInsensitive(column, 'text') > 0`; an apostrophe inside a literal is doubled
   (`'Dunkin''s'`).
-- **Ids** (`organization_id`, `brand_id`, `geography_id`) are `UInt64`. Tools return them as strings; SQL takes
-  them unquoted: `organization_id IN (123, 456)`, `has(geography_ids, 9385362973932892560)` (a quoted id there
-  fails with `NO_COMMON_TYPE`). Every branch of `if` / `multiIf` returns one type.
+- **Ids** (`organization_id`, `brand_id`, `geography_id`, `aspect_id`) are `UInt64`. Tools return them as strings;
+  SQL takes them unquoted: `organization_id IN (123, 456)`, `has(geography_ids, 9385362973932892560)` (a quoted id
+  there fails with `NO_COMMON_TYPE`). Every branch of `if` / `multiIf` returns one type, and `if` takes exactly three
+  arguments: use `multiIf` for more branches.
 - **Names.** Columns exactly as the table's guide or `DESCRIBE` gives them (`latitude`, not `lat`; brand names are
   in `agents_general.brands`); a table alias (`o.organization_id`) only after `FROM … AS o`.
 - **Functions.** ClickHouse 26.3; an unknown one fails with `UNKNOWN_FUNCTION`. Maps: `mapKeys`, `mapValues`,
-  `mapFilter`, `mapContains`, then `arraySlice` on the array (no `mapSlice`, no `mapItems`). NLP functions
-  (`synonyms`, `stem`, `lemmatize`) are off: list the spellings as `positionCaseInsensitive` conditions.
+  `mapFilter`, `mapContains`; to take the first n entries, slice the array with `arraySlice(mapKeys(m), 1, n)`
+  (this version has no `mapSlice`). NLP functions (`synonyms`, `stem`, `lemmatize`) are off: list the spellings as
+  `positionCaseInsensitive` conditions.
 - **Sort key.** A filter limits the rows read only on the leading columns of a table's sort key, in order: one that
   skips the first column reads the whole table. Each table's guide names its key. Reach any other filter through
   the key (`… IN (SELECT …)`), aggregate first and read the other table for the resulting ids only. A `WITH`
