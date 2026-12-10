@@ -69,6 +69,17 @@ category values are copied from it as written (`organization_status`, `user_tour
 | `organization_trends` | `query_organization_trends` | quarter × geography × level-5 category: stores, chain share, CSAT, average check | [organization_trends.md](references/organization_trends.md) |
 | `ux_aspect_trends` | `query_ux_aspect_trends` | quarter × geography × aspect entity: mentions and audience affinity | [ux_aspect_trends.md](references/ux_aspect_trends.md) |
 
+What each table needs in every query, and what goes wrong most often. The guide holds the rest.
+
+| Table | Every query filters | Without it | Goes wrong most often |
+|---|---|---|---|
+| `organizations` | `organization_id`, or an area by [Place filters](#place-filters) | scans ~360M rows | `organization_status` is `operational`, `temporarily_closed`, `permanently_closed` or `unknown`; `popular_times` and `opening_hours` add ~1.5k characters per row |
+| `brands` | nothing: the table is small | — | `brand` is the name; `brand_synonyms` is one `String`, searched with `positionCaseInsensitive`, not with array functions |
+| `aspects` | `organization_id`, then `aspect_id`, and a `date` range | scans 10.4B rows for 30–60 s | `sentiment` is a number (`> 0` positive, `< 0` negative); the aspect's name is `entity_attribute`; rows repeat (Duplicates below) |
+| `organization_items` | `country_code`, with `organization_id` for venues | reads ~170x more | one `currency` and one `source` per aggregate |
+| `organization_trends` | `country_code` and `geography_id` | reads ~60x more | the category is `category_name_level5` / `category_id_level5` (`category_level5` exists only in `organizations`); a sum stays inside one `geography_id` or `admin_level` |
+| `ux_aspect_trends` | `country_code` and `geography_id` | reads ~60x more | no row below 30 mentions; `entity` is the first word of the aspect; a sum stays inside one `geography_id` or `admin_level` |
+
 ## Place filters
 
 A `resolve_geo` candidate limits each table by its `geography_id` and `country_code`:
@@ -109,7 +120,8 @@ in `category_level1`…`5`; there are no geography tables.
   `LIMIT 1 BY <key>` in an inner query that selects the raw columns under their own names, and aggregate outside:
   `SELECT organization_id, countIf(sentiment > 0) AS pos FROM (SELECT organization_id, sentiment FROM
   agents_general.aspects WHERE … LIMIT 1 BY id, aspect_id) GROUP BY organization_id`.
-- **Dates.** `aspects.date` is `Date`, without time of day.
+- **Dates.** `aspects.date` is `Date`, without time of day. Group months by `toStartOfMonth(date)`: a month number
+  (`toMonth`) merges the same month of different years.
 - **Missing values** are `NULL` — except `organizations.category_level1` (`''`), coordinates and `h3idx_*` (0).
   Aggregates skip `NULL`. `x = y`, `x != y` and `NOT (...)` return no row on `NULL`: test `IS NULL` or wrap in
   `ifNull`. `concat`, `toString` and `splitByString` need `ifNull(col, '')` inside. A `LEFT JOIN` row without a

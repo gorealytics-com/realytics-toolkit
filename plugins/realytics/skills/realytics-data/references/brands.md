@@ -62,6 +62,7 @@ Replace `'BrandName'` with the user’s fragment (with `'` doubled inside the li
 
 ### Synonyms 
 Search `brand` and `brand_synonyms` columns so a hit in either counts.
+`brand_synonyms` is one `String`, not an array: `arrayExists`, `has` and `arrayJoin` on it fail with a type error.
 
 ### Performance note
 Use **`LIMIT`**, filter on **`brand_id`** when known, and prefer narrow **`IN (SELECT … LIMIT …)`** subqueries.

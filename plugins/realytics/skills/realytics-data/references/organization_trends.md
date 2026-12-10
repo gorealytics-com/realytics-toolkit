@@ -29,7 +29,7 @@
   2. **One row per key:** the mart is rebuilt in full on every ETL run, so there is exactly one row per `(geography_id, category_id_level5, quarter)` — do not add `FINAL` and do not collapse rows with `GROUP BY … any()`. Sum only `active_stores`, `stores_opened` and `visits_count`, within one `geography_id` or one `admin_level`: a country-wide sum over all levels is about 3.7x too high. Never sum `CSAT`, shares or `avg_check`.
   3. **Country filter:** Use `country_code`, not a numeric country ID, unless the user has already mapped ID → code.
   4. **Quarter-over-quarter:** Compare quarters using `lagInFrame` / `neighbor` or a self-`JOIN` on `(country_code, geography_id, category_id_level5)`.
-  5. **SQL identifiers:** Use only column names from the schema above. Legacy names such as `stores_share`, `trafic_share`, or `reviews` are invalid.
+  5. **SQL identifiers:** Use only column names from the schema above. The category here is `category_name_level5` / `category_id_level5`; `category_level5` is a column of `organizations`, not of this table. Legacy names such as `stores_share`, `trafic_share`, or `reviews` are invalid.
 
   ## Example query
   SELECT
