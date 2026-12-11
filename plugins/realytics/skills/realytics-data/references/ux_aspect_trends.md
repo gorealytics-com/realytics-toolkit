@@ -25,8 +25,8 @@ Sort key: `(country_code, geography_id, entity, quarter)`.
 1. **Place.** `country_code = '<country_code>' AND geography_id = <geography_id>` from the `resolve_geo` candidate:
    `geography_id` alone reads ~60× more.
 2. **Sums.** Each area repeats the mentions of the areas inside it: sum within one `geography_id` or one
-   `admin_level` (a country-wide sum over all levels is ~4× too high). Rows can repeat until background merges
-   (`FINAL` does nothing here); for exact counts take one row per key first:
+   `admin_level` (a country-wide sum over all levels is ~4× too high). Rows can repeat until background merges;
+   for exact counts take one row per key first:
    `GROUP BY geography_id, entity, quarter` with `any(total_mentions) AS mentions`, then sum outside.
 3. **Thin cells are absent.** A row exists only when `total_mentions` is above 30. Inside the reliable months, an
    absent quarter means 0 to 30 mentions. Before comparing periods, count the quarters per entity

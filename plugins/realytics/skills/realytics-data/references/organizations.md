@@ -7,7 +7,7 @@ Examples · Competitors of a venue.
 location, categories, visits, audience, review metrics, busy hours and opening hours.
 
 ## Physical model
-~360M rows sorted by `organization_id`. A filter on `organization_id` reads one granule per id; a projection serves
+Sorted by `organization_id`. A filter on `organization_id` reads one granule per id; a projection serves
 `country_code`, then `category_level1`, then a `latitude` range, in that order. Any other filter reads the whole
 table. `popular_times` and `opening_hours` add ~1.5k characters per row, and results are cut at ~40k characters:
 select them only when the answer needs them, not in venue lists or maps.
@@ -112,8 +112,8 @@ branch, a place mentioned in reviews, a benchmark).
   not the venue.
 
 ### Brands and joins
-Brand names and synonyms live in `agents_general.brands` (guide `references/brands.md`). This table has ~360M rows and
-`brands` about 1M, so a join of the two before filtering runs out of memory:
+Brand names and synonyms live in `agents_general.brands` (guide `references/brands.md`). This table is hundreds of times larger than
+`brands`, so a join of the two before filtering runs out of memory:
 1. Resolve the brand ids first: `brand_id IN (SELECT brand_id FROM agents_general.brands WHERE … LIMIT …)`, with the
    name conditions inside that subquery.
 2. Read this table once with that `IN` and every venue-side filter (country, category, status).

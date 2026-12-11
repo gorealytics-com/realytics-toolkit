@@ -15,16 +15,16 @@ to find a brand's `brand_id` by name before any brand-scoped query on the other 
 
 ## Usage rules
 1. **Name search.** Match `brand` and `brand_synonyms` with `positionCaseInsensitive(column, '...') > 0`, so a hit in
-   either counts; an apostrophe inside a literal is doubled (`'Dunkin''s'`). `brand_synonyms` is a string:
+   either counts. `brand_synonyms` is a string:
    `has`, `arrayExists` and `arrayJoin` on it fail with a type error. Use `=` only for an exact name the user gave.
 2. **Several hits.** One name often matches several brands (`McDonald's Restaurant`, `McDonald's PlayPlace`). Pick
    the one with the most active venues (example Brands by active venues) and name it in the answer.
 3. **Groups.** Sub-brands of a group: `umbrella_brand_id = <id>`, or a name match on `umbrella_brand_name`.
 4. **Store count.** Count venues in `agents_general.organizations` by `brand_id` with the default status filter
    (example Brands by active venues).
-5. **Duplicates.** A brand can repeat until background merges; `FINAL` does nothing on this view. A name lookup
+5. **Duplicates.** A brand can repeat until background merges. A name lookup
    shows a repeat as a second identical row. When one row per brand matters, `GROUP BY brand_id` with `any()` under
-   new names (`any(brand) AS brand_name`): `any(brand) AS brand` fails with `ILLEGAL_AGGREGATION`.
+   new names (`any(brand) AS brand_name`).
 
 ## Examples
 

@@ -41,7 +41,7 @@ Margins, costs, staffing and the till are outside the data.
 - **Two periods** (current and the `_p` columns, or quarters of a trend table): the data's coverage shifts
   between them, so a venue's change reads only beside the same change for its peers or its block.
 - **Reviews, aspects**: what guests wrote, one row per mention of an aspect, without the business's replies. A share
-  on fewer than about 20 mentions is a rough read.
+  on fewer than about 20 mentions is a rough read: give the count beside it.
 - **Gender, generation, tourists**: inferred from public profiles and review behavior. The `*_affinity` columns hold
   100 for the country's share: 118 is 18% more than it, 75 a quarter less. A venue's affinity covers all its review
   authors, locals and visitors together.
@@ -129,8 +129,8 @@ letter for letter (`'Coffee shop'`).
   `ifNull`. `concat`, `toString` and `splitByString` need `ifNull(col, '')` inside. A `LEFT JOIN` row without a
   match gets `0` / `''` in the joined non-Nullable columns, not `NULL`: add `SETTINGS join_use_nulls = 1` at the end
   of the query to tell "no match" apart.
-- **ClickHouse's own rules** for these queries (sort-key prefix, filtering before a `JOIN`, `ANY JOIN`, scan caps
-  in `SETTINGS`): skill `clickhouse-best-practices`.
+- **`ANY JOIN`.** When one match per row is enough, `LEFT ANY JOIN` takes the first and needs less memory; it also
+  keeps a table whose rows repeat (its guide says whether they do) from multiplying the result.
 
 ## Access and limits
 

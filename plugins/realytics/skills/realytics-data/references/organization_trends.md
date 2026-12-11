@@ -30,7 +30,7 @@ One row per `(geography_id, category_id_level5, quarter)`.
 2. **Sums.** Each area repeats the venues of the areas inside it, so sum `active_stores`, `stores_opened` and
    `visits_count` within one `geography_id` or one `admin_level`; a country-wide sum over all levels is ~3.7× too
    high. `CSAT`, shares and `avg_check` are ratios: compare them, never sum them.
-3. **One row per key.** The table is rebuilt in full on every run: no `FINAL`, no collapsing `GROUP BY`.
+3. **One row per key.** The table is rebuilt in full on every run: rows do not repeat, so no collapsing `GROUP BY`.
 4. **Quarter over quarter.** `lagInFrame(x) OVER (PARTITION BY geography_id, category_id_level5 ORDER BY quarter)`.
    A quarter can be absent, so check that the previous row is `addQuarters(quarter, -1)` before calling a change
    quarterly. Two or three quarters are points, not a trend.

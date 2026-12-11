@@ -8,7 +8,7 @@ and the author's inferred gender, generation and residence. One review yields ma
 praise and complain about, and how that differs between venues, periods and guest groups.
 
 ## Physical model
-~10.4B rows, partitioned by year of `date`, sorted by (`organization_id`, `aspect_id`). Only `organization_id` (a
+Partitioned by year of `date`, sorted by (`organization_id`, `aspect_id`). Only `organization_id` (a
 value, a list or `IN (SELECT organization_id FROM agents_general.organizations WHERE …)`), then `aspect_id` beside
 it, and a `date` range limit the rows read. A filter on `aspect_id` without `organization_id`, or only on
 `country_code`, `brand_id` or `evidence` text, reads the whole table (30–60 s).
@@ -37,8 +37,8 @@ it, and a `date` range limit the rows read. A filter on `aspect_id` without `org
    A topic spans many aspects ("Staff Courtesy", "Service staff Friendliness", "Counter staff Friendliness"), and a
    text filter on `entity_attribute` or `evidence` finds a fraction of them and catches words inside other words
    (`'line'` in "cleanliness"). Text filters on `evidence` are for picking quotes.
-2. **One row per mention.** A mention can repeat until background merges, most often in the latest months; `FINAL`
-   does nothing on this view. Counts and quotes read from an inner query that selects the raw columns under their
+2. **One row per mention.** A mention can repeat until background merges, most often in the latest months.
+   Counts and quotes read from an inner query that selects the raw columns under their
    own names and ends in `LIMIT 1 BY id, aspect_id`. A `SELECT` holds one `LIMIT … BY`: grouping, ordering and a
    per-venue `LIMIT n BY organization_id` go in the query around it.
 3. **Sentiment.** Positive = `sentiment > 0`, negative = `sentiment < 0`. Positive share =
@@ -51,12 +51,11 @@ it, and a `date` range limit the rows read. A filter on `aspect_id` without `org
    one `country_code`, where the labels are spellings of one currency. The view has no review key and one review
    yields several rows, so band statistics count mentions, not reviews: say so.
 6. **Time.** `date` slices by day and coarser (`toStartOfWeek`, `toStartOfMonth`, `toDayOfWeek`); time-of-day
-   functions fail on it (code 43). Hour-of-day comes from `organizations.popular_times`.
-7. **Thin samples.** A share on fewer than about 20 mentions is a rough read: give the count beside it.
-8. **Place.** Take `geography_id` and `country_code` of the `resolve_geo` candidate:
+   functions fail on it (code 43).
+7. **Place.** Take `geography_id` and `country_code` of the `resolve_geo` candidate:
    `organization_id IN (SELECT organization_id FROM agents_general.organizations WHERE country_code = '<country_code>' AND has(geography_ids, <geography_id>))`,
    with a `date` range.
-9. **Venue attributes.** Aggregate here first, then read `agents_general.organizations` for the resulting ids only
+8. **Venue attributes.** Aggregate here first, then read `agents_general.organizations` for the resulting ids only
    (`WHERE organization_id IN (...)`): a join with the whole organizations table runs out of memory.
 
 ## Examples
