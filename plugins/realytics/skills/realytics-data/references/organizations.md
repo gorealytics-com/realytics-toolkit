@@ -251,8 +251,8 @@ LIMIT 100;
 ```
 
 ## Competitors of a venue (`search_organization_competitors`, `search_organization_competitors_batch`)
-**Benchmark.** A benchmark sets each candidate's `category_level_5` and `organization_avg_check` beside the venue's
-`category_level5` and `avg_check`; a candidate of another format or price level is named as such.
+**Benchmark.** A benchmark names a competitor of another format (`same_format = false`) or price level
+(`price_vs_anchor` not `same`) as such, and reads the venue's change beside its block's and its competitors' (`warning`).
 
 Both tools take the venue's `organization_id` as a string (the batch up to 10,000 ids) and apply the same logic; the
 batch reads a mart precomputed daily (`built_at` in its summary). Join the returned ids back to this table for any
@@ -283,9 +283,21 @@ by organization (`also_search` wins), then the top 40 by `visits_count`, then di
 
 **Columns.** `competitor_organization_id`, `competitor_organization_name`, `competitor_brand_id`,
 `competitor_brand_name`, `category_level_5`, `distance_m` (whole meters), `competition` (`direct` / `indirect`),
-`organization_avg_check` with `organization_avg_check_currency` (`NULL` = no data), `visits_count` (the column of
-this table), `zone`. `warning` opens with the venue itself (name, `category_level5`, `avg_check` with currency), says
-why a list is empty and when it was cut to 40 rows.
+`organization_avg_check` with `organization_avg_check_currency` (`NULL` = no data), `zone`, and the competitor beside
+the venue, from this table:
+- `price_vs_anchor`: `lower`, `same` or `higher` by the average-check rule above (25%, and more than 5 units for
+  USD/EUR); `NULL` without both checks in one currency.
+- `same_format`: the competitor's `category_level5` equals the venue's; `NULL` when either has none.
+- `visits_count`, `visits_count_p` and `visits_change_pct` (`NULL` when `visits_count_p` is 0).
+- `rated_mentions` (`positive_mentions + negative_mentions`) and `positive_pct` (`NULL` at 0 mentions).
+- `international_tourist_share`.
+
+`warning` opens with the venue's own figures (name, `category_level5`, `avg_check` with currency, `visits_count` vs
+`visits_count_p`, positive share of rated mentions, `international_tourist_share`), then its block: the other open
+venues of its `category_level1` in its `h3idx_res8` cell, and of them those in its `category_level5`; then the
+competitors listed. A group's change counts only the venues with prior-period visits; the venues without them come
+apart with their visits, so growth through new venues does not read as growth of the same venues. It says why a list
+is empty (a closed venue gets none) and when it was cut to 40 rows.
 
 **Batch.** One summary row per venue (the first 200 in request order) with counts by zone and competition,
 `radius_multiplier`, the top competitor by reviews, the nearest one and the top competitor brands. Venues without
