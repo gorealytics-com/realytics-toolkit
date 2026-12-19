@@ -261,7 +261,8 @@ column they do not return (example Venue beside its competitors).
 **Pools.**
 - Category co-occurrence: venues whose level-5 category pairs with the venue's category in
   `agents_general.category_cooccurrence` (source/target = `category_id_level5`).
-- Curated "also search" pairs of venues (`zone = also_search`).
+- Curated "also search" pairs of venues (`zone = also_search`), only for venues in the daily mart: a venue missing
+  from it is computed on the fly with no `also_search` rows.
 
 **Radius.** `R` is the co-occurrence `model_radius_m` of the category pair (5 km for an "also search" pair without a
 co-occurrence edge). When fewer than 5 competitors fall inside `R`, the radius is tripled (`radius_multiplier = 3`),

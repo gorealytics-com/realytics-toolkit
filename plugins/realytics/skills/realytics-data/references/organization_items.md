@@ -27,8 +27,8 @@ The dish and portion columns (`dish_*`, `label_format`, `amount`, `unit`, `state
 | `item_rating`, `ppl_rated_cnt` | Nullable(Float32), UInt32 | % of positive ratings and how many rated; NULL / 0 where nobody rated. ubereats ~4% of items, Doordash ~1%, never for other sources |
 | `dish_id`, `dish_name` | Nullable(UInt32), Nullable(String) | Dish from the shared dictionary: `cheeseburger`, `margherita pizza`. NULL in a labelled row when only the category was matched (combos, unnamed sets) |
 | `dish_kind_id`, `dish_kind_name` | Nullable(UInt32), Nullable(String) | Dish family: `hamburger`, `pizza`, `wrap` — like-for-like comparison inside a category |
-| `dish_category_id`, `dish_category_name` | Nullable(UInt16), Nullable(String) | Category, 101 values: `Pizza (whole)`, `Soft drinks`, `Subs & hoagies` |
-| `dish_category_group` | Nullable(String) | Top level, 17 values: `Pizza`, `Beverages`, `Desserts`, `Breakfast & bakery` |
+| `dish_category_id`, `dish_category_name` | Nullable(UInt16), Nullable(String) | Category, ~150 values: `Pizza`, `Soft drinks`, `Subs & hoagies` |
+| `dish_category_group` | Nullable(String) | Top level, 38 values: `Pizza`, `Coffee`, `Desserts`, `Bakery` |
 | `label_format` | Nullable(String) | `single` / `combo` / `bundle` / `kids` / `add_on` / `catering` — keep `single` for price comparisons |
 | `stated_amount`, `stated_unit` | Nullable(Float64), Nullable(String) | Portion as written in the menu: `piece`, `in`, `fl_oz`, `oz`, `lb`, `serving`, `ml`, `l`, `g`; often NULL |
 | `amount`, `unit` | Nullable(Float64), Nullable(String) | The same portion normalized per kind: volume and weight metric (`ml`, `g`), length `cm`, plus `piece` and `serving`; often NULL. Compare prices inside the same `amount` + `unit` |
@@ -41,16 +41,16 @@ The dish and portion columns (`dish_*`, `label_format`, `amount`, `unit`, `state
 
 ## Dish labels
 Items are matched to a shared dish dictionary, so menus can be compared across organizations, sources, and countries. `category_l1/l2` cannot do this — they are the organizations' own section names (677k distinct values for ubereats US alone).
-- Hierarchy, general to specific: `dish_category_group` (17 groups) → `dish_category_name` (101 categories) → `dish_kind_name` (families) → `dish_name` (dishes). Upper levels for slicing, lower levels for prices.
+- Hierarchy, general to specific: `dish_category_group` (38 groups) → `dish_category_name` (~150 categories) → `dish_kind_name` (families) → `dish_name` (dishes). Upper levels for slicing, lower levels for prices.
 - Labels exist only for foodservice organizations — `category_level1 = 'Foodservice'` in `agents_general.organizations`. Retail and every other business category are unlabelled by design: the store type cannot be read off this table, and absence of labels is not proof of it.
-- Find and compare dishes through the labels, not through `item_name`: `dish_kind_name = 'pizza'`, `dish_category_name = 'Hot coffee & espresso drinks'`. Item names are written in the local language and differently in every menu, the labels are the same across organizations and countries. Text search stays for what the dictionary does not hold — a branded item such as `Big Mac`, or a country without labels.
+- Find and compare dishes through the labels, not through `item_name`: `dish_kind_name = 'pizza'`, `dish_category_name = 'Black coffee & espresso'`. Item names are written in the local language and differently in every menu, the labels are the same across organizations and countries. Text search stays for what the dictionary does not hold — a branded item such as `Big Mac`, or a country without labels.
 - By country: labelled almost throughout in the `US`, partly in `GB`, a little in `CY` and `IL`, single rows elsewhere. Missing labels never mean "this dish is not on the menu" — say that the data is unlabelled for that country or source.
 
 ## Source specifics
 - **Doordash** (US/AU, from 2026-10): a store can have several menus — by time of day or virtual brands run from the same location: `menu_id` identifies the menu, `menu_hours` shows when it applies (`menu_name` may repeat). The same item can cost differently in each menu (breakfast vs day): not a duplicate. Report and compare prices per menu (`GROUP BY menu_id`), never a median over all menus — `menu_hours` is a JSON blob, never group by it. Show `menu_name` and the hours to the user only where the menus genuinely differ and they need to be told apart. One history point; `has_options` mostly `unknown`. Ratings in ~1% of items.
 - **ubereats:** coverage grew ~3x in 2026-07, 2026-06 is sparse — trends only on items present across the window. Items seen since 2026-10-20 have `menu_id`, `menu_name`, `menu_hours` (same per-menu rule as Doordash; `menu_name` is often just `Menu`) and ratings (~4% of items). Retail/grocery stores have not been scraped since 2026-10-06: their prices are frozen at that date and they carry no dish labels. Restrict to `category_level1 = 'Foodservice'` organizations for anything about restaurants.
 - **Ratings (ubereats, Doordash):** `item_rating` is the % of positive ratings out of `ppl_rated_cnt`, taken from the latest observation; `NULL` where nobody rated (`ppl_rated_cnt = 0`) and for all other sources. Require a minimum `ppl_rated_cnt` (3 ratings can give 100%), and weight averages by `ppl_rated_cnt`.
-- **Lieferando, Thuisbezorgd, Just Eat** (`source_id` 70, 71, 72; DE/AT, NL, GB/ES/IT/IE/CH): `source` is NULL — filter by `source_id`. One history point (2026-10).
+- **Lieferando, Thuisbezorgd, Just Eat** (`source_id` 70, 71, 72; DE/AT, NL, GB/ES/IT/IE/CH): `source` is `Lieferando`, `Thuisbezorgd`, `Just Eat`. History starts in 2026-10.
 - **wolt, TakeAway BG in BG:** prices before 2026-01 are BGN (`price.currency`); 1 EUR = 1.95583 BGN.
 
 ## Usage rules
@@ -142,7 +142,7 @@ WHERE country_code = 'US'
         WHERE country_code = 'US' AND has(geography_ids, <geography_id from resolve_geo>))
   AND source = 'ubereats'
   AND currency = 'USD'
-  AND dish_category_name = 'Pizza (whole)'
+  AND dish_category_name = 'Pizza'
   AND dish_id IS NOT NULL
   AND label_format = 'single'
 GROUP BY dish_name, amount, unit
