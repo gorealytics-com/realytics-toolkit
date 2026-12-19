@@ -37,6 +37,9 @@ it, and a `review_date` range limit the rows read. A filter on `aspect_id` witho
    A topic spans many aspects ("Staff Courtesy", "Service staff Friendliness", "Counter staff Friendliness"), and a
    text filter on `aspect` or `quote` finds a fraction of them and catches words inside other words
    (`'line'` in "cleanliness"). Text filters on `quote` are for picking quotes.
+   `search_aspects` returns 100 ids at most: at `count` = 100 the topic has more, and a number over these ids is a
+   lower bound. A count or a share for named venues takes the ids from the venues themselves: list their aspects
+   (example Aspects of named venues) and pick every one that belongs to the topic.
 2. **One row per opinion and aspect.** A row can repeat until background merges, most often in the latest months.
    Counts and quotes read from an inner query that selects the raw columns under their
    own names and ends in `LIMIT 1 BY opinion_id, aspect_id`. A `SELECT` holds one `LIMIT … BY`: grouping, ordering and a
@@ -60,6 +63,19 @@ it, and a `review_date` range limit the rows read. A filter on `aspect_id` witho
 
 ## Examples
 The `review_date` range comes from `get_data_coverage`; the ids of a topic from `search_aspects`.
+
+### Aspects of named venues
+The list to pick a topic's ids from. A busy venue has up to about 2,000 aspects; the 500 most frequent hold over 85%
+of its opinions. Run it per venue.
+```sql
+SELECT aspect_id, aspect, uniqExact(opinion_id) AS opinions_n
+FROM realytics_v1.opinions
+WHERE place_id IN (8744197840104460446)
+  AND review_date BETWEEN toDate('2025-12-01') AND toDate('2026-11-30')
+GROUP BY aspect_id, aspect
+ORDER BY opinions_n DESC
+LIMIT 500;
+```
 
 ### Topics of one venue, ranked by complaints
 `all_neg` is the venue's total of negative opinions, the N of "X of N".
