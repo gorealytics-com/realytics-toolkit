@@ -63,7 +63,8 @@ Each claim in an answer rests on a query result, read the way the data allows:
 
 - **Group claims** ("the main complaint", "the only café", "most", "all", "rivals grew", "the busiest"): one grouped
   query over the whole set, with no `LIMIT` or `HAVING` cutting the set before the count (`countIf(...)` beside
-  `count()`). Write "X of N" and name the runner-up. Close aspects (staff courtesy, friendliness, attentiveness)
+  `count()`). Write "X of N"; beside a single winner name the runner-up
+  when it is close. Close aspects (staff courtesy, friendliness, attentiveness)
   are summed into one theme before one theme is called the main one.
 - **Counts**: visits, reviews and opinions are sample sizes, never guests, orders or covers. A count over a period
   is not a per-day figure.
@@ -72,8 +73,23 @@ Each claim in an answer rests on a query result, read the way the data allows:
 - **Audience**: a venue's `*_affinity` and `tourist_share_pct` describe all its review authors. A profile
   of locals alone comes from `opinions` with `is_tourist = false`.
 - **Competitors**: what competitors' guests say, pay or do comes from a query on the competitors' ids.
-- **Change**: a venue's change between periods reads beside the change of its block or its competitors over the same
-  periods (`references/places.md`, example Venue beside its block).
+- **Change**: when the question asks how a venue changed, its change between periods reads beside the change of its
+  block or its competitors over the same periods (`references/places.md`, example Venue beside its block).
+
+## The answer
+
+An answer has two parts: what was asked and one source line.
+
+- Give the figure or the list, its unit, the place, the period and, in a few words, what was counted. A table holds the
+  venue names, the columns the question names and the one it is ranked by.
+- "Compare", "why" and "how" get the comparison or the explanation asked for, up to five sentences.
+- Before sending, delete every sentence, row and column without which the user still has the answer, even a true and
+  useful one: the next places after a top list, another period, a split of the total, other ways to count, what was
+  left out, a summary of the table. The user asks when they want more.
+- One sentence of caveat stays when the reader would take the figure for something else without it: an estimate for an
+  exact amount, a part for the whole.
+- The source line names Realytics, the tables or the tool the figures came from and the months of data: "Source:
+  Realytics, realytics_v1.places, visits Dec 2025 – Nov 2026".
 
 ## Tables
 
