@@ -1,88 +1,76 @@
-# Schema Guide: agents_general.brands
+# Schema Guide: realytics_v1.brands
 
-**MCP tool:** `query_brands`
-This guide is scoped to **`query_brands`** only: attach it to prompts or system context that call that tool. It describes `agents_general.brands` and the SQL that **`query_brands`** executes. Other `query_*` tools have their own prompts and guides—do not reuse this document as the default for them.
+**Tool:** `query_brands`. Brand reference: id, name, aliases, parent brand and description, about 1M rows, one per
+brand. Use it
+to find a brand's `brand_id` by name before any brand-scoped query on the other tables.
 
-## Purpose
-Brand reference data: identifier, name, synonyms, umbrella brand, and description. Use this table to answer brand questions, match by name or synonyms, and join other entities on `brand_id`.
-
-## Brands data
+## Columns
 | Column | Type | Meaning |
 |--------|------|---------|
-| `brand_id` | UInt64 | Unique brand identifier; key for joins and filters |
-| `brand` | String | Primary brand name. Ex: McDonald's Restaurant, McCafé, Walmart Pharmacy, Walmart Store |
-| `brand_synonyms` | String | Synonyms and alternate spellings (stored as provided; when searching, remember it is a single string field) |
-| `umbrella_brand_id` | UInt64 | Umbrella brand identifier (`brand_id` of the parent group); always filled |
-| `umbrella_brand_name` | String | Umbrella brand name when the brand belongs to a group. Ex: McDonald's, Walmart |
-| `description` | Nullable(String) | Textual description of the brand |
-| `__row_created` | DateTime64(6) | Engine-internal row timestamp (row versioning on merge). Do not use in agent logic |
+| `brand_id` | UInt64 | Brand id; `places.brand_id` points here |
+| `brand_name` | String | Primary brand name: `McDonald's Restaurant`, `McCafé`, `Walmart Pharmacy` |
+| `brand_aliases` | Array(String) | Other names and spellings |
+| `parent_brand_id` | UInt64 | Group of brands under one parent; always filled. Its own id space: never join it to `brand_id`, the same number there is another brand |
+| `parent_brand_name` | String | Parent group name: `McDonald's`, `Walmart` |
+| `description` | Nullable(String) | Text about the brand's positioning |
 
 ## Usage rules
-### Text search (`query_brands`)
-For `SELECT` sent through **`query_brands`**, use **`positionCaseInsensitive(column, 'literal') > 0`** on `brand`, `brand_synonyms`, or a combined haystack such as `concatWithSeparator(' ', brand, brand_synonyms)`. Inside single-quoted literals, a single apostrophe is **`''`**.
-
-### Don't use Final
-Query `agents_general.brands` **without** `FINAL` in standard agent or user-facing flows.  
-If you need one logical row per `brand_id` while duplicates may exist until merges, use **`GROUP BY brand_id`** with stable aggregates (`any()`, `anyLast()`, etc.) — do not use `FINAL`: it is a no-op on this view.
-
-### Other Rules
-1. **Identification:** refer to a brand unambiguously by `brand_id`; in user-facing answers you may show `brand` and, if needed, `umbrella_brand_name` and `umbrella_brand_id`.
-2. **Name search (`query_brands`):** match on **`brand`** and **`brand_synonyms`** with **`positionCaseInsensitive`** (see [Text search](#text-search-query_brands) and [Patterns](#patterns-brand-and-brand_synonyms)). Do not rely only on exact `=` unless the user gives an exact legal name.
-3. **Holding / group:** for “under which umbrella brand” questions, use `umbrella_brand_name` and `umbrella_brand_id`. To list sub-brands of a group, filter **`umbrella_brand_id = <id>`** when the id is known, or match on **`umbrella_brand_name`**.
-4. **Store count:** `stores_number` has been removed. To count active locations for a brand, query `agents_general.organizations` with `organization_status NOT IN ('permanently_closed', 'temporarily_closed')` and resolve `brand_id` via name match (example below). Include **`LIMIT`** on each `SELECT`.
-
-SELECT count() AS active_locations
-FROM agents_general.organizations o
-WHERE o.organization_status NOT IN ('permanently_closed', 'temporarily_closed')
-  AND o.brand_id IN (
-    SELECT b.brand_id
-    FROM agents_general.brands b
-    WHERE positionCaseInsensitive(b.brand, 'BrandName') > 0
-       OR positionCaseInsensitive(b.brand_synonyms, 'BrandName') > 0
-    LIMIT 500
-  )
-LIMIT 1;
-
-Replace `'BrandName'` with the user’s fragment (with `'` doubled inside the literal). 
-
-5. **Description:** use `description` for longer answers about positioning and brand traits.
-6. **ReplacingMergeTree:** duplicate rows per `brand_id` may exist until background merges. `FINAL` is a no-op on this view: use **`GROUP BY brand_id`** with `any()` / `anyLast()`.
-7. To resolve naming ambiguity, prefer the `brand_id` with the highest number of active organizations (subquery with `GROUP BY` / `ORDER BY count() DESC LIMIT 1`), using the same **`positionCaseInsensitive`** rules when matching names.
-
-### Synonyms 
-Search `brand` and `brand_synonyms` columns so a hit in either counts.
-
-### Performance note
-Use **`LIMIT`**, filter on **`brand_id`** when known, and prefer narrow **`IN (SELECT … LIMIT …)`** subqueries.
-
-### Hints
-- “What is brand X’s ID?” → `brand_id` by text match on `brand` / `brand_synonyms`.
-- “How many stores does the brand have?” → count active rows in `agents_general.organizations` filtered by `brand_id` and `organization_status NOT IN ('permanently_closed', 'temporarily_closed')` (see usage rule 4).
-- “Which umbrella brand is this sub-brand under?” → `umbrella_brand_name` and `umbrella_brand_id` .
-- “Tell me about the brand” → `brand`, `description`, and if needed `umbrella_brand_name`.
+1. **Name search.** Match `positionCaseInsensitive(brand_name, '...') > 0` or
+   `arrayExists(x -> positionCaseInsensitive(x, '...') > 0, brand_aliases)`, so a hit in either counts.
+   `brand_aliases` is an array: a text function on it needs `arrayExists` or `arrayStringConcat`. Use `=` only for an
+   exact name the user gave.
+2. **Several hits.** One name often matches several brands (`McDonald's Restaurant`, `McDonald's PlayPlace`). Pick
+   the one with the most active venues (example Brands by active venues) and name it in the answer.
+3. **Groups.** Sub-brands of a group: `parent_brand_id = <id>`, or a name match on `parent_brand_name`.
+4. **Store count.** Count venues in `realytics_v1.places` by `brand_id` with the default status filter
+   (example Brands by active venues).
+5. **Free and alone.** `query_brands` costs nothing and reads this table only. A query that also reads another table
+   runs through that table's tool.
 
 ## Examples
-### One needle in name or synonyms
-SELECT brand_id, brand, umbrella_brand_id, umbrella_brand_name
-FROM agents_general.brands
-WHERE positionCaseInsensitive(brand, 'mcdonald') > 0
-   OR positionCaseInsensitive(brand_synonyms, 'mcdonald') > 0
-LIMIT 50;
 
-### Combined haystack (one expression)
-SELECT brand_id, brand, brand_synonyms
-FROM agents_general.brands
-WHERE positionCaseInsensitive(
-    concatWithSeparator(' ', brand, brand_synonyms),
-    'coffee'
-  ) > 0
+### Find a brand
+```sql
+SELECT brand_id, brand_name, parent_brand_id, parent_brand_name
+FROM realytics_v1.brands
+WHERE positionCaseInsensitive(brand_name, 'mcdonald') > 0
+   OR arrayExists(x -> positionCaseInsensitive(x, 'mcdonald') > 0, brand_aliases)
 LIMIT 50;
+```
 
-### Several substrings (all must appear)
-Repeat **`positionCaseInsensitive`** on the same haystack with **`AND`**:
-
-SELECT brand_id, brand
-FROM agents_general.brands
-WHERE positionCaseInsensitive(concatWithSeparator(' ', brand, brand_synonyms), 'coffee') > 0
-  AND positionCaseInsensitive(concatWithSeparator(' ', brand, brand_synonyms), 'house') > 0
+### Several words, all present
+```sql
+SELECT brand_id, brand_name
+FROM realytics_v1.brands
+WHERE positionCaseInsensitive(concat(brand_name, ' ', arrayStringConcat(brand_aliases, ' ')), 'coffee') > 0
+  AND positionCaseInsensitive(concat(brand_name, ' ', arrayStringConcat(brand_aliases, ' ')), 'house') > 0
 LIMIT 50;
+```
+
+### Brands by active venues
+Run through `query_places`.
+```sql
+SELECT brand_id, count() AS active_venues
+FROM realytics_v1.places
+WHERE country_code = 'US'
+  AND brand_id IN (
+    SELECT brand_id FROM realytics_v1.brands
+    WHERE positionCaseInsensitive(brand_name, 'dunkin') > 0
+       OR arrayExists(x -> positionCaseInsensitive(x, 'dunkin') > 0, brand_aliases)
+    LIMIT 500)
+  AND operating_status NOT IN ('permanently_closed', 'temporarily_closed')
+GROUP BY brand_id
+ORDER BY active_venues DESC
+LIMIT 20;
+```
+
+## Competitor brands in an area (`get_brand_competitors`)
+Brands whose venues the source brand's reviewers also reviewed in the same area over the last 12 months (review
+cross-visitation), kept only when their main category in the area competes with the source brand's in
+`category_competitors`.
+- Inputs: `geography_id` from `search_geographies` and `brand_id` from this table, both as strings; `top_n` 1–200,
+  default 50.
+- Columns: `brand_id`, `brand_name`, `place_count` (its open venues in the area), `category_path` (the category of most
+  of them), `competition_type` (`direct` / `indirect`), `cross_visit_share_pct` (the share of the source brand's
+  reviewers who also reviewed that brand, 0–100).
+- When the highest share in the area is at most 0.01, the result is empty: too few shared reviewers to measure.

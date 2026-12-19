@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.1 — 2026-12-19
+
+- updated `realytics-data`
+
 ## 3.0.0 — 2026-12-09
 
 - removed `smb-advisor`: advising venue owners is Atlas knowledge, not a description of the data; the plugin ships only `realytics-data`
