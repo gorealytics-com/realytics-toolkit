@@ -27,6 +27,8 @@ periods exactly as the data returns them, and say when the data has no answer.
    ("the closest shops to my cafe").
 5. **Topics in reviews.** `search_aspects` turns a phrase ("long wait", "tasty food") into `aspect_id` values for
    `WHERE aspect_id IN (...)`. A text filter on `quote` misses most mentions of a topic; it is for picking quotes.
+   It returns 100 ids at most; for a count or share about named venues take the ids from the venues' own aspects
+   (`references/opinions.md`, rule 1).
 6. **Competitors.** One venue: `get_place_competitors`; many venues: the same tool with `detail="summary"`; brands
    in an area: `get_brand_competitors` after `search_geographies` and `query_brands`. How competitors are picked: venues in `references/places.md`, brands in
    `references/brands.md`. The candidates compete; they are not all alike: a benchmark compares venues of one

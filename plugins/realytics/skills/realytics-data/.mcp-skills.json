@@ -1,12 +1,12 @@
 {
   "source": "https://mcp.realytics.com/mcp",
   "files": {
-    "SKILL.md": "242e4a243ac39c8e9aec59abb71b875d5d835c18aa29c7e31e8a989eae75f8d9",
+    "SKILL.md": "6fdda6137b202af562a51fb33e6fdd1b09ea469cb4d5eaa035e628885b07de41",
     "references/brands.md": "7e024730623462c57bc828dd68bac841a4ff01db3203b06375f2fab00733a0f5",
     "references/category_trends.md": "16718d034ef3b768fe1115aff42d00aead79898d9ecfc041e1b3233ec5c8412a",
     "references/menu_items.md": "713c34fd358093222c70ec323b23ced6f5f26ec4522e1f896c39e7ff85612443",
     "references/opinion_trends.md": "04fbd0f33c66138af93c1de06a1d4d9cfc7d05fa18c158b297bd520dc37ebc8b",
-    "references/opinions.md": "5315da42d1a75ee78b496cafd00a560da1ef7c2e908761a6f14e69bcd929bae4",
+    "references/opinions.md": "b29cf240b9b6a2870fc324bd511f824d7b46278ae28f0a43d8ec13b377846cec",
     "references/places.md": "e226d4845f317064fad5aca48086ae60ab943d1653db1e51802d3ad3039cd8e4"
   }
 }
