@@ -1,12 +1,12 @@
 {
   "source": "https://mcp.dev.rint.rea/mcp",
   "files": {
-    "SKILL.md": "97841336c21396b3db7ad450340305625b4cf1da5e96667d8700e845fec8b805",
-    "references/aspects.md": "831da58352579cbb10581bf8c22e71ec32c5b9328f18567befeb06d5cf12f165",
-    "references/brands.md": "800d532615156abf28a65655f6c5b06ed827000e7c7716dccd0ba20923947dc2",
-    "references/organization_items.md": "a34ec8a207851a5fd9bf1651d695008846d28efd2c30e19e9d15d5841c537303",
-    "references/organization_trends.md": "16083697cc7632442cf7764cab48103c24ff11a08f882a586ad722902e596a9c",
-    "references/organizations.md": "e5fce096e7c6ac74ffdb9947570fee8d915e4188c0c9b54787bb9b378fd4cd02",
-    "references/ux_aspect_trends.md": "2cc50d2e3043ed0434a2ce4c0e576cfd5426ca36045a555cb64a1d3a4a914ecf"
+    "SKILL.md": "18fb9492276d5fd038e8825466fc787c9a1e36695fcfc99633456521351d9088",
+    "references/brands.md": "7e024730623462c57bc828dd68bac841a4ff01db3203b06375f2fab00733a0f5",
+    "references/category_trends.md": "16718d034ef3b768fe1115aff42d00aead79898d9ecfc041e1b3233ec5c8412a",
+    "references/menu_items.md": "713c34fd358093222c70ec323b23ced6f5f26ec4522e1f896c39e7ff85612443",
+    "references/opinion_trends.md": "04fbd0f33c66138af93c1de06a1d4d9cfc7d05fa18c158b297bd520dc37ebc8b",
+    "references/opinions.md": "b29cf240b9b6a2870fc324bd511f824d7b46278ae28f0a43d8ec13b377846cec",
+    "references/places.md": "e226d4845f317064fad5aca48086ae60ab943d1653db1e51802d3ad3039cd8e4"
   }
 }
