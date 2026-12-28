@@ -26,7 +26,7 @@ never asks for a password or an API key.
 ## What is sent
 
 A tool call sends its parameters (a place name, a location, a SQL query) to `mcp.realytics.com`. The server keeps the
-text of queries and usage records as described in the [privacy policy](https://www.realytics.com/privacy). Your files
+text of queries and usage records as described in the [privacy policy](https://www.realytics.com/legal/privacy). Your files
 and the rest of the conversation are not sent.
 
 ## If something does not work
@@ -37,4 +37,4 @@ and the rest of the conversation are not sent.
 
 More in the [documentation](https://ask.realytics.com/docs/). Support: support@realytics.com.
 
-[Privacy](https://www.realytics.com/privacy) · [Terms](https://www.realytics.com/terms)
+[Privacy](https://www.realytics.com/legal/privacy) · [Terms](https://www.realytics.com/legal/terms)

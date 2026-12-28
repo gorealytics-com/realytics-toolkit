@@ -12,8 +12,8 @@
         "capabilities": [],
         "websiteURL": "https://www.realytics.com",
         "supportURL": "https://ask.realytics.com/docs/",
-        "privacyPolicyURL": "https://www.realytics.com/privacy",
-        "termsOfServiceURL": "https://www.realytics.com/terms",
+        "privacyPolicyURL": "https://www.realytics.com/legal/privacy",
+        "termsOfServiceURL": "https://www.realytics.com/legal/terms",
         "defaultPrompt": [
           "What do guests complain about at my café compared with nearby competitors?",
           "How did the number of coffee shops in Lisbon change over the last year?",
