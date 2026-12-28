@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.7 — 2026-12-28
+
+- README: the sign-in hint is in plain words, without a command
+
 ## 3.0.6 — 2026-12-28
 
 - updated `realytics-data`
