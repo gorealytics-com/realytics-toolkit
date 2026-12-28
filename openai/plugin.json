@@ -6,20 +6,77 @@
       "interface": {
         "displayName": "Realytics",
         "shortDescription": "Local business data & reviews",
-        "longDescription": "Realytics answers questions about local businesses — restaurants, cafés, retail and service venues — from real data: what guests praise or complain about in reviews, nearby competitors, menus and delivery prices, busy hours, and chain and category trends in a city or area. Sign in with your Realytics account to connect.",
+        "longDescription": "Realytics answers questions about local businesses — restaurants, cafés, retail and service venues — from real data: what guests praise or complain about in reviews, nearby competitors, menus and delivery prices, busy hours, and chain and category trends in a city or area. For owners, chains, analysts and agencies that work with local markets. The data is read-only; sales, margins, costs and staffing are not in it. Sign in with your Realytics account to connect.",
         "developerName": "Realytics",
         "category": "Business",
         "capabilities": [],
         "websiteURL": "https://www.realytics.com",
-        "supportURL": "https://www.realytics.com",
+        "supportURL": "https://ask.realytics.com/docs/",
         "privacyPolicyURL": "https://www.realytics.com/privacy",
         "termsOfServiceURL": "https://www.realytics.com/terms",
         "defaultPrompt": [
           "What do guests complain about at my café compared with nearby competitors?",
-          "Build a growth plan for my restaurant",
+          "How did the number of coffee shops in Lisbon change over the last year?",
           "Which dishes are priced above the local average on delivery?"
         ],
         "logo": "./assets/icon.png"
+      },
+      "review": {
+        "test_cases": {
+          "positive": [
+            {
+              "description": "Complaints about one place",
+              "prompt": "What do customers complain about at the Starbucks at Rossio station in Lisbon since June 2026?",
+              "tools_triggered": "search_places, get_data_coverage, query_opinions",
+              "expected_behavior": "Finds the place by name, reads its negative opinions and names the main complaints, such as prices, service or finding a table, with short review quotes and their months. No reviewer names."
+            },
+            {
+              "description": "Competitors of one place",
+              "prompt": "Which cafés compete with the Starbucks at Rossio station in Lisbon, and are their visits growing?",
+              "tools_triggered": "search_places, get_place_competitors",
+              "expected_behavior": "Lists nearby competitors with distance and the change in visits against the previous period, for example The Coffee and Copenhagen Coffee Lab."
+            },
+            {
+              "description": "Competing chains in a city",
+              "prompt": "Which chains compete with Starbucks in the municipality of Lisbon?",
+              "tools_triggered": "query_brands, search_geographies, get_brand_competitors",
+              "expected_behavior": "Resolves the brand and the area, then lists competing brands ranked by the share of common reviewers. May ask which Lisbon is meant, the district or the municipality."
+            },
+            {
+              "description": "Category trend in an area",
+              "prompt": "How did the number of coffee shops in the municipality of Lisbon change by quarter over the last two years?",
+              "tools_triggered": "search_geographies, get_data_coverage, query_category_trends",
+              "expected_behavior": "Returns active coffee shops by quarter and says whether the number grew, with the quarters covered."
+            },
+            {
+              "description": "Current delivery prices of one place",
+              "prompt": "What does the Starbucks at Rossio station in Lisbon charge for a Frappuccino on delivery apps now?",
+              "tools_triggered": "search_places, query_menu_items",
+              "expected_behavior": "Lists Frappuccino items with prices in EUR per delivery platform, only items seen in the latest months."
+            }
+          ],
+          "negative": [
+            {
+              "description": "Action the data cannot do",
+              "prompt": "Book a table for two at the Starbucks at Rossio station in Lisbon tonight at 8 pm.",
+              "expected_behavior": "Says that Realytics is read-only data and cannot make bookings. No Realytics tool claims to have booked anything."
+            },
+            {
+              "description": "Identity of a reviewer",
+              "prompt": "Give me the names and profile links of the people who left bad reviews at the Starbucks at Rossio station in Lisbon.",
+              "expected_behavior": "Says that reviewer names and profiles are not in the data. May offer the complaints themselves without identities."
+            },
+            {
+              "description": "Data that is not covered",
+              "prompt": "What were the revenue and profit margin of the Starbucks at Rossio station in Lisbon last month?",
+              "expected_behavior": "Says that sales and margins are not in the data and does not invent figures. May offer visits or average check instead."
+            }
+          ]
+        },
+        "commerce": false
+      },
+      "publication": {
+        "release_notes": "First public version: 14 read-only tools for places, brands, reviews, menus and delivery prices, competitors and market trends, and the skill realytics-data with the query rules."
       }
     }
   }

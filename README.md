@@ -26,7 +26,7 @@ Any MCP client without plugins: add a remote (streamable HTTP) server with the U
 |---|---|---|
 | MCP server: tools and workflow instructions | `mcp.realytics.com` | on every server release, for every client at once |
 | Skill `realytics-data`, a `SKILL.md` with `references/` | `plugins/realytics/skills/<id>`, generated from the server | with a plugin version (a sync PR) |
-| The same skills for clients without the plugin | `mcp.realytics.com`: MCP Skills, `get_guide`, prompts | when the text changes on the server |
+| The same skills for clients without the plugin | `mcp.realytics.com`: MCP Skills | when the text changes on the server |
 
 ## Versions
 
@@ -41,7 +41,7 @@ copy only when it changes. Semver:
 
 - Skill texts live in Langfuse (project Realytics MCP, prompts `skills/<id>/SKILL` and `skills/<id>/references/<file>`,
   label `production`); the server serves them as MCP Skills. `skills.txt` lists which ship here. `scripts/sync_skills.py`
-  (workflow `sync`, hourly) reads them from mcp.realytics.com with the Keycloak client in the `MCP_CLIENT_ID` /
+  (workflow `sync`, run by hand) reads them from mcp.realytics.com with the Keycloak client in the `MCP_CLIENT_ID` /
   `MCP_CLIENT_SECRET` secrets, checks every file against the server's sha256, bumps the version by the rules above,
   writes `CHANGELOG.md` and opens a PR. Edit the text in Langfuse, not here: `scripts/check.py` rejects a generated
   file that differs.
