@@ -2,7 +2,7 @@
 
 **Tool:** `query_opinion_trends`. Quarterly review opinions per area and topic word, over all business
 categories, with the audience that writes them. Use it for what an area's guests talk about and which groups talk
-about it more than the country does. For one venue, a category or an exact topic, use `query_opinions`.
+about it more than the country does. For one place, a category or an exact topic, use `query_opinions`.
 
 ## Columns
 | Column | Type | Meaning |
@@ -22,7 +22,7 @@ about it more than the country does. For one venue, a category or an exact topic
 Sort key: `(country_code, geography_id, topic, quarter)`.
 
 ## Usage rules
-1. **Place.** `country_code = '<country_code>' AND geography_id = <geography_id>` from the `search_geographies` candidate:
+1. **Area.** `country_code = '<country_code>' AND geography_id = <geography_id>` from the `search_geographies` candidate:
    `geography_id` alone reads ~60× more.
 2. **Sums.** Each area repeats the opinions of the areas inside it: sum within one `geography_id` or one
    `admin_level` (a country-wide sum over all levels is ~4× too high). Rows can repeat until background merges;

@@ -9,7 +9,7 @@
     {
       "name": "realytics",
       "source": "./plugins/realytics",
-      "description": "Connects the Realytics MCP server (mcp.realytics.com) and adds SMB workflows such as a growth plan for a restaurant or café"
+      "description": "Connects the Realytics MCP server (mcp.realytics.com) and adds the skill realytics-data: how to query reviews, competitors, menus and prices, visits and market trends"
     }
   ]
 }

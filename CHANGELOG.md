@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.4 — 2026-12-28
+
+- updated `realytics-data`
+- README in the plugin folder, required by the Claude plugin directory
+- OpenAI package: OAuth endpoints, review test cases, release notes, a support page; the prompt about a growth plan is gone, that skill was removed in 3.0.0
+
 ## 3.0.3 — 2026-12-19
 
 - updated `realytics-data`
