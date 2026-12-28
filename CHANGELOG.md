@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.6 — 2026-12-28
+
+- updated `realytics-data`
+
 ## 3.0.5 — 2026-12-28
 
 - directory listing: display name and icon, an https support link instead of `mailto:`; the contact address is hello@realytics.com
