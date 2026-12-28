@@ -25,8 +25,10 @@ PLUGIN_JSON = PLUGIN / ".claude-plugin" / "plugin.json"
 SEMVER = re.compile(r"^(\d+)\.(\d+)\.(\d+)(-dev)?$")
 SERVER = {"prod": "https://mcp.realytics.com/mcp", "dev": "https://mcp.dev.rint.rea/mcp"}
 NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
-# OpenAI: provider-neutral skills, no selling or plan promotion inside the plugin.
-FORBIDDEN = re.compile(r"\b(claude|anthropic|subscribe|subscriptions?|pricing plans?|upgrade to|free trial)\b", re.I)
+# OpenAI: provider-neutral skills, no selling or plan promotion inside the plugin. `.claude-plugin/` is a path.
+FORBIDDEN = re.compile(
+    r"\b(claude(?!-plugin/)|anthropic|subscribe|subscriptions?|pricing plans?|upgrade to|free trial)\b", re.I
+)
 
 errors: list[str] = []
 

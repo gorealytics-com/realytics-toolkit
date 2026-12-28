@@ -53,4 +53,4 @@ copy only when it changes. Semver:
 - `scripts/build_openai.py` builds the OpenAI (ChatGPT/Codex) package from the same plugin plus `openai/`; the
   `release` workflow attaches it to each GitHub release.
 
-Privacy: https://www.realytics.com/privacy · Terms: https://www.realytics.com/terms · License: all rights reserved (LICENSE)
+Privacy: https://www.realytics.com/legal/privacy · Terms: https://www.realytics.com/legal/terms · License: all rights reserved (LICENSE)
