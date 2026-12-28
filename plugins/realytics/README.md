@@ -31,7 +31,7 @@ and the rest of the conversation are not sent.
 
 ## If something does not work
 
-- No Realytics tools: run `/mcp`, select `realytics` and sign in.
+- No Realytics tools: open the list of connectors in the app, select Realytics and sign in.
 - `insufficient_scope`: the account has no access to the data.
 - `usage_limit_reached`: the credits of the current period are used up; the message says when they renew.
 
