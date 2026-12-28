@@ -1,11 +1,6 @@
 ---
 name: realytics-data
-description: Query Realytics local-business data through the Realytics MCP tools —
-  places, visits, audiences, review opinions with the guest's words, menus and delivery
-  prices, competitors, quarterly market trends for restaurants, cafés, retail and
-  services. Load before the first Realytics tool call. Holds the order of the tools,
-  what each kind of data measures and can support, the ClickHouse SQL rules of the
-  `query_*` tools and one guide per table.
+description: "Query Realytics local-business data through the Realytics MCP tools — places, visits, audiences, review opinions with the guest's words, menus and delivery prices, competitors, quarterly market trends for restaurants, cafés, retail and services. Load before the first Realytics tool call. Holds the order of the tools, what each kind of data measures and can support, the ClickHouse SQL rules of the `query_*` tools and one guide per table."
 ---
 # Realytics data
 
