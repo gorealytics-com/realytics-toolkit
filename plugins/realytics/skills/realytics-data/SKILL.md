@@ -1,7 +1,7 @@
 ---
 name: realytics-data
 description: Query Realytics local-business data through the Realytics MCP tools —
-  venues, visits, audiences, review opinions with the guest's words, menus and delivery
+  places, visits, audiences, review opinions with the guest's words, menus and delivery
   prices, competitors, quarterly market trends for restaurants, cafés, retail and
   services. Load before the first Realytics tool call. Holds the order of the tools,
   what each kind of data measures and can support, the ClickHouse SQL rules of the
@@ -15,23 +15,23 @@ periods exactly as the data returns them, and say when the data has no answer.
 
 ## Workflow
 
-1. **Place.** Turn any place text into a `geography_id` with `search_geographies` before a geo-scoped query; with several
+1. **Area.** Turn any area name into a `geography_id` with `search_geographies` before a geo-scoped query; with several
    candidates, ask which one is meant. Each table's guide shows the condition that limits it to a candidate: keep
    `country_code` in it, because it limits the read to one country.
 2. **Months.** When the answer depends on dates, call `get_data_coverage` and keep every time window
    inside the returned `min_year_month`..`max_year_month`.
 3. **Cost.** Call `estimate_query_cost` before a wide or uncertain query (no sort-key filter, an `ARRAY JOIN`).
-4. **A named venue.** Every venue known by name gets its `place_id` from `search_places` before any
+4. **A named place.** Every place known by name gets its `place_id` from `search_places` before any
    query about it. The query, the country and what to do when the search finds no match: `references/places.md`,
-   section Finding a venue. The same tool finds the nearest venues around a point
+   section Finding a place. The same tool finds the nearest places around a point
    ("the closest shops to my cafe").
 5. **Topics in reviews.** `search_aspects` turns a phrase ("long wait", "tasty food") into `aspect_id` values for
    `WHERE aspect_id IN (...)`. A text filter on `quote` misses most mentions of a topic; it is for picking quotes.
-   It returns 100 ids at most; for a count or share about named venues take the ids from the venues' own aspects
+   It returns 100 ids at most; for a count or share about named places take the ids from the places' own aspects
    (`references/opinions.md`, rule 1).
-6. **Competitors.** One venue: `get_place_competitors`; many venues: the same tool with `detail="summary"`; brands
-   in an area: `get_brand_competitors` after `search_geographies` and `query_brands`. How competitors are picked: venues in `references/places.md`, brands in
-   `references/brands.md`. The candidates compete; they are not all alike: a benchmark compares venues of one
+6. **Competitors.** One place: `get_place_competitors`; many places: the same tool with `detail="summary"`; brands
+   in an area: `get_brand_competitors` after `search_geographies` and `query_brands`. How to read the result: places in `references/places.md`, brands in
+   `references/brands.md`. The candidates compete; they are not all alike: a benchmark compares places of one
    format and price level, and names where a candidate differs.
 
 ## What the data measures
@@ -39,21 +39,21 @@ periods exactly as the data returns them, and say when the data has no answer.
 Margins, costs, staffing and the till are outside the data.
 
 - **Visits** (`visit_count`): activity recorded around a location for a share of its real customers. Relative: it
-  compares venues, periods and shares; it is neither a door count nor a number of guests, and no base for money.
+  compares places, periods and shares; it is neither a door count nor a number of guests, and no base for money.
 - **Two periods** (current and the `_prev` columns, or quarters of a trend table): the data's coverage shifts
-  between them, so a venue's change reads only beside the same change for its peers or its block.
+  between them, so a place's change reads only beside the same change for its peers or its block.
 - **Reviews, opinions**: what guests wrote, one row per opinion about an aspect, without the business's replies. A share
   on fewer than about 20 opinions is a rough read: give the count beside it.
 - **Gender, generation, tourists**: inferred from public profiles and review behavior. The `*_affinity` columns hold
-  100 for the country's share: 118 is 18% more than it, 75 a quarter less. A venue's affinity covers all its review
+  100 for the country's share: 118 is 18% more than it, 75 a quarter less. A place's affinity covers all its review
   authors, locals and visitors together.
 - **Average check**: per-person spend estimated from price, menu and review signals, not the till's ticket.
 - **Purchasing power** (`purchasing_power_index_res7`, `_res8`): 0–100, the rank of the H3 cell within its country by
-  the spend and activity of its food venues. 100 is the strongest cell of the country, not a multiple of an average.
-- **Busy hours** (`popularity_by_hour`): 0–100 per weekday and hour, relative to that venue's own busiest hour.
-  Between venues only the shape of the week compares. There is no earlier period of busy hours.
+  the spend and activity of its food places. 100 is the strongest cell of the country, not a multiple of an average.
+- **Busy hours** (`popularity_by_hour`): 0–100 per weekday and hour, relative to that place's own busiest hour.
+  Between places only the shape of the week compares. There is no earlier period of busy hours.
 - **Menu prices**: from delivery platforms; in-house prices may differ.
-- **Trade area**: H3 resolution 8 (`h3_res8`), about 0.74 km² — the few blocks around a venue; resolution 7 is the
+- **Trade area**: H3 resolution 8 (`h3_res8`), about 0.74 km² — the few blocks around a place; resolution 7 is the
   wider neighborhood.
 - **An empty result** is "no data", not zero.
 
@@ -70,18 +70,18 @@ Each claim in an answer rests on a query result, read the way the data allows:
   is not a per-day figure.
 - **Time of day**: `opinions.review_date` is the day the review was published, without an hour and not the day of the
   visit. Hour-of-day comes only from `popularity_by_hour`, which has no earlier period to compare with.
-- **Audience**: a venue's `*_affinity` and `tourist_share_pct` describe all its review authors. A profile
+- **Audience**: a place's `*_affinity` and `tourist_share_pct` describe all its review authors. A profile
   of locals alone comes from `opinions` with `is_tourist = false`.
 - **Competitors**: what competitors' guests say, pay or do comes from a query on the competitors' ids.
-- **Change**: when the question asks how a venue changed, its change between periods reads beside the change of its
-  block or its competitors over the same periods (`references/places.md`, example Venue beside its block).
+- **Change**: when the question asks how a place changed, its change between periods reads beside the change of its
+  block or its competitors over the same periods (`references/places.md`, example Place beside its block).
 
 ## The answer
 
 An answer has two parts: what was asked and one source line.
 
 - Give the figure or the list, its unit, the place, the period and, in a few words, what was counted. A table holds the
-  venue names, the columns the question names and the one it is ranked by.
+  place names, the columns the question names and the one it is ranked by.
 - "Compare", "why" and "how" get the comparison or the explanation asked for, up to five sentences.
 - Before sending, delete every sentence, row and column without which the user still has the answer, even a true and
   useful one: the next places after a top list, another period, a split of the total, other ways to count, what was
@@ -93,24 +93,24 @@ An answer has two parts: what was asked and one source line.
 
 ## Tables
 
-One `query_*` tool per table; each takes one `SELECT` and may join the other tables below and
-`realytics_v1.category_competitors`. Read a table's guide before its first query: it holds the table's
-sort key, its place filter, whether its rows repeat, and the column names, copied letter for letter.
+One `query_*` tool per table; each takes one `SELECT` and may join the other tables below.
+Read a table's guide before its first query: it holds the table's
+sort key, its area filter, whether its rows repeat, and the column names, copied letter for letter.
 
 | Table | Tool | Grain | Guide |
 |---|---|---|---|
 | `places` | `query_places` | one row per location: geography, category, brand, visits, demographics, review metrics, `popularity_by_hour`, `opening_hours` | `references/places.md` |
 | `brands` | `query_brands` | one row per brand: names, aliases, parent brand | `references/brands.md` |
 | `opinions` | `query_opinions` | one row per opinion about an aspect in a review, with the guest's `quote`; ratings and review ids are not exposed | `references/opinions.md` |
-| `menu_items` | `query_menu_items` | one row per menu item per venue and delivery platform, with price history | `references/menu_items.md` |
-| `category_trends` | `query_category_trends` | quarter × geography × category: venues, chain share, CSAT, average check | `references/category_trends.md` |
+| `menu_items` | `query_menu_items` | one row per menu item per place and delivery platform, with price history | `references/menu_items.md` |
+| `category_trends` | `query_category_trends` | quarter × geography × category: places, chain share, CSAT, average check | `references/category_trends.md` |
 | `opinion_trends` | `query_opinion_trends` | quarter × geography × topic word: opinions and audience affinity | `references/opinion_trends.md` |
 
 ## Categories
 
-A venue's category is one string, `category_path`: the names from the top category to the most specific one joined
-by ` -> `, 2 to 5 steps (`Foodservice -> Beverage Shops -> Coffee Shops -> Coffee shop`). `places`,
-`category_trends` and `category_competitors` hold the same strings, so a join is an equality. Filter with `LIKE`:
+A place's category is one string, `category_path`: the names from the top category to the most specific one joined
+by ` -> `, 2 to 5 steps (`Foodservice -> Beverage Shops -> Coffee Shops -> Coffee shop`). `places`
+and `category_trends` hold the same strings, so a join is an equality. Filter with `LIKE`:
 
 | Wanted | Condition |
 |---|---|
@@ -120,14 +120,14 @@ by ` -> `, 2 to 5 steps (`Foodservice -> Beverage Shops -> Coffee Shops -> Coffe
 | a word at any level | `category_path ILIKE '%coffee%'` |
 
 - `category_path = 'Coffee shop'` finds nothing: equality takes the whole path.
-- Take names from the data, not from memory: `SELECT category_path, count() AS venues ... WHERE category_path ILIKE
-  '%<word>%' GROUP BY category_path ORDER BY venues DESC LIMIT 50` on `places` with a country.
+- Take names from the data, not from memory: `SELECT category_path, count() AS place_count ... WHERE category_path ILIKE
+  '%<word>%' GROUP BY category_path ORDER BY place_count DESC LIMIT 50` on `places` with a country.
 - When an empty answer carries a `warning` that no known category passes the filter, the category is misspelled, not
   absent: take one of the paths it names.
 - The own name of a category is the last step, `splitByString(' -> ', category_path)[-1]`; a level is
   `splitByString(' -> ', category_path)[2]`, `''` when the path is shorter. The number of steps differs between
   branches, so "level 3" of two branches is not one level of detail.
-- `''` is a venue without a category (about 1%).
+- `''` is a place without a category (about 1%).
 
 ## SQL rules
 
@@ -152,7 +152,7 @@ by ` -> `, 2 to 5 steps (`Foodservice -> Beverage Shops -> Coffee Shops -> Coffe
   subquery re-runs at every reference: reference a heavy one once.
 - **Results.** Cut at about 40k characters. SQL ranks, counts and computes (`ORDER BY … LIMIT`, `countIf`,
   `round(100 * x / y)`, `argMax`) rather than returning raw rows; one grouped query (by hour, weekday, aspect,
-  quarter) replaces a call per slice. Several venues under one flat `LIMIT` can lose a venue silently:
+  quarter) replaces a call per slice. Several places under one flat `LIMIT` can lose a place silently:
   `LIMIT n BY place_id`, in the outer query where the table's guide takes one row per key in an inner one.
 - **Aggregates.** Conditions on aggregates go in `HAVING`, or filter in an inner query and aggregate outside. With
   `GROUP BY`, every non-aggregated `SELECT` column is in the `GROUP BY` list (`NOT_AN_AGGREGATE` otherwise).

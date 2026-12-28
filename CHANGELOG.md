@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.4 — 2026-12-28
+
+- updated `realytics-data`
+
 ## 3.0.3 — 2026-12-19
 
 - updated `realytics-data`
