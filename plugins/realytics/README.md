@@ -35,6 +35,6 @@ and the rest of the conversation are not sent.
 - `insufficient_scope`: the account has no access to the data.
 - `usage_limit_reached`: the credits of the current period are used up; the message says when they renew.
 
-More in the [documentation](https://ask.realytics.com/docs/). Support: support@realytics.com.
+More in the [documentation](https://ask.realytics.com/docs/). Support: hello@realytics.com.
 
 [Privacy](https://www.realytics.com/legal/privacy) · [Terms](https://www.realytics.com/legal/terms)

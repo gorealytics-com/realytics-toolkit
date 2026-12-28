@@ -2,7 +2,7 @@
 
 ## 3.0.5 — 2026-12-28
 
-- directory listing: display name and icon, an https support link instead of `mailto:`
+- directory listing: display name and icon, an https support link instead of `mailto:`; the contact address is hello@realytics.com
 - privacy policy and terms links point to `/legal/…` without a redirect
 
 ## 3.0.4 — 2026-12-28
