@@ -1,5 +1,9 @@
 # Changelog
 
+## 3.0.9 — 2026-12-29
+
+- updated `realytics-data`: SQL statements inside the text are said in words, the rules are the same
+
 ## 3.0.8 — 2026-12-29
 
 - updated `realytics-data`: no example that the Claude directory's word check takes for a shell variable
