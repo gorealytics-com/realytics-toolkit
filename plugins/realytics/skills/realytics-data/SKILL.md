@@ -1,6 +1,6 @@
 ---
 name: realytics-data
-description: "Query Realytics local-business data through the Realytics MCP tools — places, visits, audiences, review opinions with the guest's words, menus and delivery prices, competitors, quarterly market trends for restaurants, cafés, retail and services. Load before the first Realytics tool call. Holds the order of the tools, what each kind of data measures and can support, the ClickHouse SQL rules of the `query_*` tools and one guide per table."
+description: "Query Realytics local-business data through the Realytics MCP tools — places, visits, audiences, review opinions with the guest's words, menus and delivery prices, competitors, quarterly market trends for restaurants, cafés, retail and services. Load before the first Realytics tool call. Holds the order of the tools, what each kind of data measures and can support, the ClickHouse SQL rules of the query tools and one guide per table."
 ---
 # Realytics data
 
@@ -20,8 +20,8 @@ periods exactly as the data returns them, and say when the data has no answer.
    query about it. The query, the country and what to do when the search finds no match: `references/places.md`,
    section Finding a place. The same tool finds the nearest places around a point
    ("the closest shops to my cafe").
-5. **Topics in reviews.** `search_aspects` turns a phrase ("long wait", "tasty food") into `aspect_id` values for
-   `WHERE aspect_id IN (...)`. A text filter on `quote` misses most mentions of a topic; it is for picking quotes.
+5. **Topics in reviews.** `search_aspects` turns a phrase ("long wait", "tasty food") into `aspect_id` values to
+   filter by. A text filter on `quote` misses most mentions of a topic; it is for picking quotes.
    It returns 100 ids at most; for a count or share about named places take the ids from the places' own aspects
    (`references/opinions.md`, rule 1).
 6. **Competitors.** One place: `get_place_competitors`; many places: the same tool with `detail="summary"`; brands
@@ -39,9 +39,9 @@ Margins, costs, staffing and the till are outside the data.
   between them, so a place's change reads only beside the same change for its peers or its block.
 - **Reviews, opinions**: what guests wrote, one row per opinion about an aspect, without the business's replies. A share
   on fewer than about 20 opinions is a rough read: give the count beside it.
-- **Gender, generation, tourists**: inferred from public profiles and review behavior. The `*_affinity` columns hold
-  100 for the country's share: 118 is 18% more than it, 75 a quarter less. A place's affinity covers all its review
-  authors, locals and visitors together.
+- **Gender, generation, tourists**: inferred from public profiles and review behavior. Columns that end in `_affinity`
+  hold 100 for the country's share: 118 is 18% more than it, 75 a quarter less. A place's affinity covers all its
+  review authors, locals and visitors together.
 - **Average check**: per-person spend estimated from price, menu and review signals, not the till's ticket.
 - **Purchasing power** (`purchasing_power_index_res7`, `_res8`): 0–100, the rank of the H3 cell within its country by
   the spend and activity of its food places. 100 is the strongest cell of the country, not a multiple of an average.
@@ -57,15 +57,15 @@ Margins, costs, staffing and the till are outside the data.
 Each claim in an answer rests on a query result, read the way the data allows:
 
 - **Group claims** ("the main complaint", "the only café", "most", "all", "rivals grew", "the busiest"): one grouped
-  query over the whole set, with no `LIMIT` or `HAVING` cutting the set before the count (`countIf(...)` beside
-  `count()`). Write "X of N"; beside a single winner name the runner-up
+  query over the whole set, with no `LIMIT` or `HAVING` cutting the set before the count (`countIf` beside
+  `count`). Write "X of N"; beside a single winner name the runner-up
   when it is close. Close aspects (staff courtesy, friendliness, attentiveness)
   are summed into one theme before one theme is called the main one.
 - **Counts**: visits, reviews and opinions are sample sizes, never guests, orders or covers. A count over a period
   is not a per-day figure.
 - **Time of day**: `opinions.review_date` is the day the review was published, without an hour and not the day of the
   visit. Hour-of-day comes only from `popularity_by_hour`, which has no earlier period to compare with.
-- **Audience**: a place's `*_affinity` and `tourist_share_pct` describe all its review authors. A profile
+- **Audience**: a place's affinity columns and `tourist_share_pct` describe all its review authors. A profile
   of locals alone comes from `opinions` with `is_tourist = false`.
 - **Competitors**: what competitors' guests say, pay or do comes from a query on the competitors' ids.
 - **Change**: when the question asks how a place changed, its change between periods reads beside the change of its
@@ -88,9 +88,9 @@ An answer has two parts: what was asked and one source line.
 
 ## Tables
 
-One `query_*` tool per table; each takes one `SELECT` and may join the other tables below.
-Read a table's guide before its first query: it holds the table's
-sort key, its area filter, whether its rows repeat, and the column names, copied letter for letter.
+One query tool per table; each takes one `SELECT` and may join the other tables below.
+Read a table's guide before its first query: it holds the table's sort key, its area filter, whether its rows repeat,
+and the column names, copied letter for letter.
 
 | Table | Tool | Grain | Guide |
 |---|---|---|---|
@@ -115,40 +115,39 @@ and `category_trends` hold the same strings, so a join is an equality. Filter wi
 | a top category | `category_path LIKE 'Foodservice -> %'` |
 | a branch | `category_path LIKE 'Foodservice -> Beverage Shops -> %'` |
 | one category by its own name | `category_path LIKE '% -> Coffee shop'` |
-| a word or two at any level | `category_path ILIKE '%coffee shop%'` |
+| a word or two at any level | `ILIKE` instead of `LIKE`, with a percent sign on both sides of the words |
 
 - `category_path = 'Coffee shop'` finds nothing: equality takes the whole path.
-- Take names from the data, not from memory: `SELECT category_path, count() AS place_count ... WHERE category_path ILIKE
-  '%<part of a name>%' GROUP BY category_path ORDER BY place_count DESC LIMIT 50` on `places` with a country.
+- Take names from the data, not from memory: on `places` with a country, keep the paths that contain a part of the
+  name, group by `category_path`, count the places in each and take the 50 largest.
 - When an empty answer carries a `warning` that no known category passes the filter, the category is misspelled, not
   absent: take one of the paths it names.
-- The own name of a category is the last step, `splitByString(' -> ', category_path)[-1]`; a level is
-  `splitByString(' -> ', category_path)[2]`, `''` when the path is shorter. The number of steps differs between
+- The own name of a category is the last step: split the path with `splitByString(' -> ', category_path)` and
+  take element -1; element 2 is the second level, `''` when the path is shorter. The number of steps differs between
   branches, so "level 3" of two branches is not one level of detail.
 - `''` is a place without a category (about 1%).
 
 ## SQL rules
 
-- **One statement.** One `SELECT` (or `WITH … SELECT`) per call that reads its tool's table, fully qualified
-  names (`realytics_v1.places`), always a `LIMIT`. Schema: bare `DESCRIBE realytics_v1.<table>`. Any other
-  statement or table (`SHOW`, `system.*`, `realytics_v1.reviews`) is rejected.
-- **Text.** `positionCaseInsensitive(column, 'text') > 0`; an apostrophe inside a literal is doubled
-  (`'Dunkin''s'`).
-- **Ids** (`place_id`, `brand_id`, `geography_id`, `aspect_id`) are `UInt64`. Tools return them as strings;
-  SQL takes them unquoted: `place_id IN (123, 456)`, `has(geography_ids, 9385362973932892560)` (a quoted id
-  there fails with a type error). Every branch of `if` / `multiIf` returns one type, and `if` takes exactly three
-  arguments: use `multiIf` for more branches.
-- **Names.** Columns exactly as the table's guide or `DESCRIBE` gives them (`latitude`, not `lat`; brand names are
-  in `realytics_v1.brands`); a table alias (`o.place_id`) only after `FROM … AS o`.
+- **One statement.** One `SELECT` per call, with or without a `WITH` in front, that reads its tool's table, fully
+  qualified names (`realytics_v1.places`), always a `LIMIT`. For the schema of a table send a describe statement with
+  the table's full name and nothing else. Any other statement, and any table not named here, is rejected.
+- **Text.** `positionCaseInsensitive(name, 'text') > 0`; an apostrophe inside a literal is doubled.
+- **Ids** (`place_id`, `brand_id`, `geography_id`, `aspect_id`) are `UInt64`. Tools return them as strings; SQL takes
+  them unquoted: `place_id IN (123, 456)`, `has(geography_ids, 9385362973932892560)` (a quoted id there fails with a
+  type error). All branches of a conditional return one type, and a plain conditional takes exactly three arguments:
+  use `multiIf` for more branches.
+- **Names.** Columns exactly as the table's guide or schema gives them (`latitude`, not `lat`; brand names are in
+  `realytics_v1.brands`); a table alias (`o.place_id`) only when the query gives the table that alias.
 - **Functions.** ClickHouse 26.3; an unknown one fails the query. Maps: `mapKeys`, `mapValues`,
   `mapFilter`, `mapContains`; to take the first n entries, slice the array with `arraySlice(mapKeys(m), 1, n)`
   (this version has no `mapSlice`). NLP functions (`synonyms`, `stem`, `lemmatize`) are off: list the spellings as
   `positionCaseInsensitive` conditions.
 - **Sort key.** A filter limits the rows read only on the leading columns of a table's sort key, in order: one that
   skips the first column reads the whole table. Each table's guide names its key. Reach any other filter through
-  the key (`… IN (SELECT …)`), aggregate first and read the other table for the resulting ids only. A `WITH`
+  the key with an `IN` subquery, aggregate first and read the other table for the resulting ids only. A `WITH`
   subquery re-runs at every reference: reference a heavy one once.
-- **Results.** Cut at about 40k characters. SQL ranks, counts and computes (`ORDER BY … LIMIT`, `countIf`,
+- **Results.** An answer is cut at about 40k characters. SQL ranks, counts and computes (`ORDER BY … LIMIT`, `countIf`,
   `round(100 * x / y)`, `argMax`) rather than returning raw rows; one grouped query (by hour, weekday, aspect,
   quarter) replaces a call per slice. Several places under one flat `LIMIT` can lose a place silently:
   `LIMIT n BY place_id`, in the outer query where the table's guide takes one row per key in an inner one.
@@ -162,11 +161,11 @@ and `category_trends` hold the same strings, so a join is an equality. Filter wi
   one row per key is taken.
 - **Periods.** Group by the start of the period (`toStartOfMonth`, `toStartOfQuarter`): a month number
   (`toMonth`) merges the same month of different years.
-- **Missing values** are `NULL`, except the defaults a guide names (`''`, `0`).
-  Aggregates skip `NULL`. `x = y`, `x != y` and `NOT (...)` return no row on `NULL`: test `IS NULL` or wrap in
-  `ifNull`. `concat`, `toString` and `splitByString` need `ifNull(col, '')` inside. A `LEFT JOIN` row without a
-  match gets `0` / `''` in the joined non-Nullable columns, not `NULL`: add `SETTINGS join_use_nulls = 1` at the end
-  of the query to tell "no match" apart.
+- **Missing values** are `NULL`, except the defaults a guide names (`''`, `0`). Aggregates skip `NULL`. `x = y`,
+  `x != y` and a `NOT` around them return no row on `NULL`: add an `IS NULL` condition or wrap the value in `ifNull`.
+  `concat`, `toString` and `splitByString` need `ifNull(name, '')` inside. A `LEFT JOIN` row without a match gets `0`
+  or `''` in the joined non-Nullable columns, not `NULL`: to tell "no match" apart, end the query with a `SETTINGS`
+  clause that sets `join_use_nulls` to 1.
 - **`ANY JOIN`.** When one match per row is enough, `LEFT ANY JOIN` takes the first and needs less memory; it also
   keeps a table whose rows repeat (its guide says whether they do) from multiplying the result.
 
