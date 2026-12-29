@@ -76,7 +76,7 @@
         "commerce": false
       },
       "publication": {
-        "release_notes": "First public version: 14 read-only tools for places, brands, reviews, menus and delivery prices, competitors and market trends, and the skill realytics-data with the query rules."
+        "release_notes": "First public version: read-only tools for places, brands, reviews, menus and delivery prices, competitors and market trends, and the skill realytics-data with the query rules."
       }
     }
   }

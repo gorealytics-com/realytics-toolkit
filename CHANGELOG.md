@@ -1,5 +1,10 @@
 # Changelog
 
+## 3.0.8 — 2026-12-29
+
+- updated `realytics-data`: no example that the Claude directory's word check takes for a shell variable
+- README: no tool count, it changes with the server
+
 ## 3.0.7 — 2026-12-28
 
 - README: the sign-in hint is in plain words, without a command

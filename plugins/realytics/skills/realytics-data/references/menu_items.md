@@ -7,7 +7,7 @@ Contents: Physical model · Columns · Dish labels · Platform specifics · Usag
 ## Physical model
 - Rows do not repeat: `menu_item_id` is unique. Portion size is part of what a row is: an item served in a new size becomes a new row with its own months and prices, so every price in a row is a price for the same size.
 - ~2.25M places, sorted by (`country_code`, `place_id`); part of them carry dish labels — see Dish labels. **Always filter** by `country_code`, together with `place_id` (directly or `IN (SELECT place_id FROM realytics_v1.places WHERE ...)`) when the question is about places, and add `LIMIT`: `place_id` without `country_code` skips the first sort-key column, so the read covers every country's part of the table instead of one. Call `estimate_query_cost` before wide scans or `ARRAY JOIN`s.
-- **Current and past menus:** an item stays in the table after it leaves the menu. A row is not proof that the item is on the menu now — read the months it was seen from `price_history.month`, whose last point is the latest sighting.
+- **Current and past menus:** an item stays in the table after it leaves the menu. A row is not proof that the item is on the menu now — read the months it was seen from `price_history.month`, whose last point is the latest sighting. What a place lists, sells or charges is its current menu unless the question names a past period: count and compare only the rows of the current menu (sample query Current menu).
 - **History:** one point per month, from 2025-08 to the present month. Many items hold far fewer points because their platform was added later (see Platform specifics for the start month of each).
 
 ## Columns

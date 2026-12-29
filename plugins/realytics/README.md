@@ -13,7 +13,7 @@ chains, and category trends in a city or area.
 
 ## What the plugin contains
 
-- The connection to the Realytics MCP server, `https://mcp.realytics.com/mcp`: 14 read-only tools.
+- The connection to the Realytics MCP server, `https://mcp.realytics.com/mcp`: read-only tools.
 - The skill `realytics-data`: which tool to use, what each table holds, and the SQL rules of the `query_*` tools.
 
 The plugin runs no code on your computer: it has no hooks, scripts or commands.

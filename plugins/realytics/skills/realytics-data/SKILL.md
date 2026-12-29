@@ -101,6 +101,9 @@ sort key, its area filter, whether its rows repeat, and the column names, copied
 | `category_trends` | `query_category_trends` | quarter × geography × category: places, chain share, CSAT, average check | `references/category_trends.md` |
 | `opinion_trends` | `query_opinion_trends` | quarter × geography × topic word: opinions and audience affinity | `references/opinion_trends.md` |
 
+One more table has no tool of its own: `realytics_v1.category_competitors`, which categories compete with which. It is
+read inside a `query_places` query (`references/places.md`, Competing categories).
+
 ## Categories
 
 A place's category is one string, `category_path`: the names from the top category to the most specific one joined
@@ -112,11 +115,11 @@ and `category_trends` hold the same strings, so a join is an equality. Filter wi
 | a top category | `category_path LIKE 'Foodservice -> %'` |
 | a branch | `category_path LIKE 'Foodservice -> Beverage Shops -> %'` |
 | one category by its own name | `category_path LIKE '% -> Coffee shop'` |
-| a word at any level | `category_path ILIKE '%coffee%'` |
+| a word or two at any level | `category_path ILIKE '%coffee shop%'` |
 
 - `category_path = 'Coffee shop'` finds nothing: equality takes the whole path.
 - Take names from the data, not from memory: `SELECT category_path, count() AS place_count ... WHERE category_path ILIKE
-  '%<word>%' GROUP BY category_path ORDER BY place_count DESC LIMIT 50` on `places` with a country.
+  '%<part of a name>%' GROUP BY category_path ORDER BY place_count DESC LIMIT 50` on `places` with a country.
 - When an empty answer carries a `warning` that no known category passes the filter, the category is misspelled, not
   absent: take one of the paths it names.
 - The own name of a category is the last step, `splitByString(' -> ', category_path)[-1]`; a level is
@@ -133,11 +136,11 @@ and `category_trends` hold the same strings, so a join is an equality. Filter wi
   (`'Dunkin''s'`).
 - **Ids** (`place_id`, `brand_id`, `geography_id`, `aspect_id`) are `UInt64`. Tools return them as strings;
   SQL takes them unquoted: `place_id IN (123, 456)`, `has(geography_ids, 9385362973932892560)` (a quoted id
-  there fails with `NO_COMMON_TYPE`). Every branch of `if` / `multiIf` returns one type, and `if` takes exactly three
+  there fails with a type error). Every branch of `if` / `multiIf` returns one type, and `if` takes exactly three
   arguments: use `multiIf` for more branches.
 - **Names.** Columns exactly as the table's guide or `DESCRIBE` gives them (`latitude`, not `lat`; brand names are
   in `realytics_v1.brands`); a table alias (`o.place_id`) only after `FROM … AS o`.
-- **Functions.** ClickHouse 26.3; an unknown one fails with `UNKNOWN_FUNCTION`. Maps: `mapKeys`, `mapValues`,
+- **Functions.** ClickHouse 26.3; an unknown one fails the query. Maps: `mapKeys`, `mapValues`,
   `mapFilter`, `mapContains`; to take the first n entries, slice the array with `arraySlice(mapKeys(m), 1, n)`
   (this version has no `mapSlice`). NLP functions (`synonyms`, `stem`, `lemmatize`) are off: list the spellings as
   `positionCaseInsensitive` conditions.
@@ -150,10 +153,10 @@ and `category_trends` hold the same strings, so a join is an equality. Filter wi
   quarter) replaces a call per slice. Several places under one flat `LIMIT` can lose a place silently:
   `LIMIT n BY place_id`, in the outer query where the table's guide takes one row per key in an inner one.
 - **Aggregates.** Conditions on aggregates go in `HAVING`, or filter in an inner query and aggregate outside. With
-  `GROUP BY`, every non-aggregated `SELECT` column is in the `GROUP BY` list (`NOT_AN_AGGREGATE` otherwise).
+  `GROUP BY`, every non-aggregated `SELECT` column is in the `GROUP BY` list (the query fails otherwise).
 - **Aliases are new names.** An output alias equal to a column of the table (`any(sentiment) AS sentiment`,
-  `any(review_date) AS review_date`, `avg(avg_check) AS avg_check`) replaces that column in the rest of the query and fails
-  with `ILLEGAL_AGGREGATION`. Every aggregate and expression gets a name no table has (`pos`, `month`,
+  `any(review_date) AS review_date`, `avg(avg_check) AS avg_check`) replaces that column in the rest of the query, which
+  then fails as an aggregate inside an aggregate. Every aggregate and expression gets a name no table has (`pos`, `month`,
   `check_avg`, `quote_snippet`).
 - **Duplicates.** `FINAL` does nothing on these views. A table's guide says whether its rows repeat and how
   one row per key is taken.
