@@ -26,7 +26,7 @@ Any MCP client without plugins: add a remote (streamable HTTP) server with the U
 |---|---|---|
 | MCP server: tools and workflow instructions | `mcp.realytics.com` | on every server release, for every client at once |
 | Skill `realytics-data`, a `SKILL.md` with `references/` | `plugins/realytics/skills/<id>`, generated from the server | with a plugin version (a sync PR) |
-| The same skills for clients without the plugin | `mcp.realytics.com`: MCP Skills | when the text changes on the server |
+| The same texts for clients without the plugin | `mcp.realytics.com`: the `get_guide` tool | when the text changes on the server |
 
 ## Versions
 

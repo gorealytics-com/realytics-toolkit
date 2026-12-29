@@ -29,6 +29,8 @@ NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 FORBIDDEN = re.compile(
     r"\b(claude(?!-plugin/)|anthropic|subscribe|subscriptions?|pricing plans?|upgrade to|free trial)\b", re.I
 )
+# Claude directory: a word check refuses a plugin whose text looks like a shell variable or a character code.
+CODE_LIKE = re.compile(r"\$\{?[A-Za-z_]|%\w+%|&#?\w+;")
 
 errors: list[str] = []
 
@@ -50,6 +52,8 @@ def scan(f: Path) -> None:
     for n, line in enumerate(lines, 1):
         if m := FORBIDDEN.search(line):
             err(f"{f.relative_to(ROOT)}:{n}: '{m.group(0)}' is not allowed in a marketplace package")
+        if f.is_relative_to(PLUGIN) and (m := CODE_LIKE.search(line)):
+            err(f"{f.relative_to(ROOT)}:{n}: '{m.group(0)}' reads as a shell variable or a character code")
 
 
 def check_manifests(channel: str) -> None:
@@ -63,7 +67,7 @@ def check_manifests(channel: str) -> None:
     url = json.loads((PLUGIN / ".mcp.json").read_text())["mcpServers"]["realytics"]["url"]
     if url != SERVER[channel]:
         err(f".mcp.json: the {channel} channel connects {SERVER[channel]}, not {url}")
-    for f in (PLUGIN_JSON, *sorted((ROOT / "openai").glob("*.json"))):
+    for f in (PLUGIN_JSON, PLUGIN / "README.md", *sorted((ROOT / "openai").glob("*.json"))):
         scan(f)
 
 

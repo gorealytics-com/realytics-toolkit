@@ -1,12 +1,12 @@
 {
   "source": "https://mcp.realytics.com/mcp",
   "files": {
-    "SKILL.md": "e5a58613f78bbb49f49cf73f090704ac77bb2fb7c1dec26e09a21e277ab57875",
+    "SKILL.md": "641e8f281447a0d298ffe05301710063fddaf20cdc59b5c7c134d33a6a5c579f",
     "references/brands.md": "1e482fbc1b63a7e238bd416c0f4fd5b47d34471255ee6da777f7a90ed757e95b",
     "references/category_trends.md": "11fa97aad13ea2f0bbddf8a4322ecc4d554288b272499e2c957eb5243bb16c0f",
-    "references/menu_items.md": "c9fe806dcf5f4cb516b237be0adc461baaf5d5b3cff9326a12e272ca22784a6a",
+    "references/menu_items.md": "4c7cc3123c3b9a5acfae2e56b1ec800f09c5a1f1ecd49e5dc759d2a29d51380c",
     "references/opinion_trends.md": "34f00f450ba8b0a000a8e2fca4a985faf28a4ceb3d141951594856313dc960cf",
     "references/opinions.md": "aaa337dba4a8dd8a7e13951cb86901b73ceed17e0497defd26f0072dce1ed45b",
-    "references/places.md": "37f5cc5632a7b7fe2ef5d87107f60f8cc8021ac46d5d380ddc1443392814f6ea"
+    "references/places.md": "3652ff4f11776dc53d2cd32a65513e8d5495f7eba2193a6b51d3bc89d0273cd9"
   }
 }

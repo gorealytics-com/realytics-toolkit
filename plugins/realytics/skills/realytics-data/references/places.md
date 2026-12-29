@@ -1,7 +1,7 @@
 # Schema Guide: realytics_v1.places
 
 Contents: Physical model · Columns · Usage rules (status, area, finding a place, brands and joins, missing values) ·
-Examples · Competitors of a place.
+Examples (the last one: Competing categories) · Competitors of a place.
 
 **Tool:** `query_places`. One row per business location in 200+ countries: identity and status, contacts,
 location, category, visits, audience, review metrics, busy hours and opening hours.
@@ -259,6 +259,25 @@ INNER JOIN realytics_v1.brands AS b ON s.brand_id = b.brand_id
 ORDER BY s.outlets DESC
 LIMIT 1 BY s.brand_id
 LIMIT 100;
+```
+
+### Competing categories
+`realytics_v1.category_competitors` holds directed pairs of categories: `source_category_path`, `target_category_path`
+(both equal to `category_path`), `competition_type` (`direct`, `indirect`) and `radius_m`, the distance within which a
+place of the target category competes. Most categories are among their own targets: add
+`target_category_path != source_category_path` to leave the category itself out. It is read in a subquery of a
+`query_places` query:
+```sql
+SELECT category_path, count() AS places
+FROM realytics_v1.places
+WHERE country_code = '<country_code>' AND has(geography_ids, <geography_id>)
+  AND operating_status NOT IN ('permanently_closed', 'temporarily_closed')
+  AND category_path IN (
+    SELECT target_category_path FROM realytics_v1.category_competitors
+    WHERE source_category_path LIKE '% -> Bakery' AND competition_type = 'direct')
+GROUP BY category_path
+ORDER BY places DESC
+LIMIT 50;
 ```
 
 ## Competitors of a place (`get_place_competitors`)
