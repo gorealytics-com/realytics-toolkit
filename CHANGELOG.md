@@ -1,5 +1,11 @@
 # Changelog
 
+## 3.0.10 — 2026-12-29
+
+- updated `realytics-data`: plain words only; query rules, table columns and examples come from the connected server
+  through `get_guide`, so they are always current
+- README and description: shorter, no code
+
 ## 3.0.9 — 2026-12-29
 
 - updated `realytics-data`: SQL statements inside the text are said in words, the rules are the same

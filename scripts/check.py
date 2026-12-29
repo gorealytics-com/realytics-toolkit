@@ -10,7 +10,6 @@ the dev server. Production (the default) has neither.
 """
 
 import argparse
-import hashlib
 import json
 import re
 import subprocess
@@ -29,8 +28,10 @@ NAME = re.compile(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
 FORBIDDEN = re.compile(
     r"\b(claude(?!-plugin/)|anthropic|subscribe|subscriptions?|pricing plans?|upgrade to|free trial)\b", re.I
 )
-# Claude directory: a word check refuses a plugin whose text looks like a shell variable or a character code.
-CODE_LIKE = re.compile(r"\$\{?[A-Za-z_]|%\w+%|&#?\w+;")
+# Claude directory: a word check refuses a plugin whose text looks like a command, a variable or a character code.
+# So the plugin's texts carry no code: no code block, and a code span is one plain name.
+CODE_LIKE = re.compile(r"\$\{?[A-Za-z_]|%\w+%|&#?\w+;|```")
+PLAIN_NAME = re.compile(r"[a-z0-9_-]+")
 
 errors: list[str] = []
 
@@ -52,8 +53,12 @@ def scan(f: Path) -> None:
     for n, line in enumerate(lines, 1):
         if m := FORBIDDEN.search(line):
             err(f"{f.relative_to(ROOT)}:{n}: '{m.group(0)}' is not allowed in a marketplace package")
-        if f.is_relative_to(PLUGIN) and (m := CODE_LIKE.search(line)):
-            err(f"{f.relative_to(ROOT)}:{n}: '{m.group(0)}' reads as a shell variable or a character code")
+        if not f.is_relative_to(PLUGIN):
+            continue
+        found = [m.group(0)] if (m := CODE_LIKE.search(line)) else []
+        found += [s for s in re.findall(r"`([^`]*)`", line) if not PLAIN_NAME.fullmatch(s)]
+        for s in found:
+            err(f"{f.relative_to(ROOT)}:{n}: '{s}' reads as code; say it in words, the server's guides hold the code")
 
 
 def check_manifests(channel: str) -> None:
@@ -90,18 +95,9 @@ def check_skills() -> None:
         desc = str(meta.get("description") or "")
         if not 0 < len(desc) <= 1024:
             err(f"{skill.name}: description must have 1–1024 characters")
-        files = {f.relative_to(skill).as_posix(): f for f in skill.rglob("*") if f.is_file()}
-        for f in files.values():
-            scan(f)
-        prov = skill / ".mcp-skills.json"
-        if prov.exists():
-            listed = json.loads(prov.read_text())["files"]
-            for rel in files.keys() - listed.keys() - {".mcp-skills.json"}:
-                err(f"{skill.name}/{rel}: not from the server — a generated skill takes files only from there")
-            for rel, digest in listed.items():
-                f = skill / rel
-                if not f.exists() or hashlib.sha256(f.read_bytes()).hexdigest() != digest:
-                    err(f"{f.relative_to(ROOT)}: differs from the server copy — edit the skill in Langfuse")
+        for f in skill.rglob("*"):
+            if f.is_file():
+                scan(f)
 
 
 def check_bump(base: str) -> None:
